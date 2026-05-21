@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deaf Connect AI – Sign Language Communication System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --ink:#0a0a0f;
+    --paper:#f5f3ef;
+    --accent:#1a1aff;
+    --accent2:#ff3d00;
+    --muted:#6b6b7b;
+    --card:#ffffff;
+    --border:rgba(10,10,15,0.08);
+  }
+  html{scroll-behavior:smooth}
+  body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);overflow-x:hidden}
+
+  /* ===== NAVBAR ===== */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    padding:1.2rem 3rem;
+    display:flex;align-items:center;justify-content:space-between;
+    background:rgba(245,243,239,0.88);
+    backdrop-filter:blur(14px);
+    border-bottom:0.5px solid var(--border);
+  }
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-0.02em;text-decoration:none;color:var(--ink)}
+  .logo span{color:var(--accent)}
+  .nav-links{display:flex;gap:2rem;list-style:none}
+  .nav-links a{text-decoration:none;color:var(--muted);font-size:0.9rem;font-weight:500;transition:color 0.2s}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-cta{
+    background:var(--ink);color:var(--paper);
+    padding:0.55rem 1.3rem;border-radius:100px;
+    font-size:0.85rem;font-weight:500;text-decoration:none;
+    transition:opacity 0.2s;
+  }
+  .nav-cta:hover{opacity:0.8}
+
+  /* ===== HERO ===== */
+  .hero{
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:8rem 2rem 4rem;
+    position:relative;overflow:hidden;
+  }
+  .hero-badge{
+    display:inline-flex;align-items:center;gap:0.5rem;
+    background:var(--card);border:0.5px solid var(--border);border-radius:100px;
+    padding:0.4rem 1rem;font-size:0.8rem;color:var(--muted);margin-bottom:2rem;
+  }
+  .badge-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  .hero h1{
+    font-family:'Syne',sans-serif;
+    font-size:clamp(3rem,7vw,6rem);
+    font-weight:800;line-height:1.0;letter-spacing:-0.04em;
+    margin-bottom:1.5rem;max-width:900px;
+  }
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero h1 .strike{position:relative;color:var(--muted)}
+  .hero h1 .strike::after{
+    content:'';position:absolute;left:0;top:50%;
+    width:100%;height:3px;background:var(--accent2);transform:rotate(-2deg);
+  }
+  .hero p{
+    font-size:1.15rem;color:var(--muted);
+    max-width:520px;line-height:1.75;margin-bottom:2.5rem;font-weight:300;
+  }
+  .hero-btns{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}
+
+  .btn-primary{
+    background:var(--ink);color:var(--paper);
+    padding:0.85rem 2rem;border-radius:100px;
+    text-decoration:none;font-weight:500;font-size:0.95rem;
+    transition:transform 0.2s,opacity 0.2s;display:inline-block;
+  }
+  .btn-primary:hover{opacity:0.85;transform:translateY(-2px)}
+  .btn-secondary{
+    background:transparent;color:var(--ink);
+    padding:0.85rem 2rem;border-radius:100px;
+    text-decoration:none;font-weight:500;font-size:0.95rem;
+    border:1.5px solid var(--ink);transition:background 0.2s,color 0.2s;display:inline-block;
+  }
+  .btn-secondary:hover{background:var(--ink);color:var(--paper)}
+
+  /* Floating BG shapes */
+  .shape{position:absolute;border-radius:50%;opacity:0.06;animation:float 8s ease-in-out infinite;pointer-events:none}
+  .shape1{width:400px;height:400px;background:var(--accent);top:-100px;right:-100px;animation-delay:0s}
+  .shape2{width:300px;height:300px;background:var(--accent2);bottom:-50px;left:-80px;animation-delay:3s}
+  .shape3{width:200px;height:200px;background:var(--accent);bottom:20%;right:5%;animation-delay:5s}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+
+  /* ===== STATS BAR ===== */
+  .stats-bar{
+    background:var(--ink);color:white;
+    padding:2.5rem 3rem;
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;text-align:center;
+  }
+  .stat-num{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800}
+  .stat-label{font-size:0.78rem;color:rgba(255,255,255,0.45);margin-top:0.3rem;text-transform:uppercase;letter-spacing:0.1em}
+
+  /* ===== SHARED SECTION STYLES ===== */
+  section{padding:6rem 3rem}
+  .container{max-width:1100px;margin:0 auto}
+  .section-tag{font-size:0.72rem;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);margin-bottom:0.85rem}
+  .section-title{font-family:'Syne',sans-serif;font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-0.03em;line-height:1.1;margin-bottom:1rem;max-width:620px}
+  .section-sub{color:var(--muted);font-size:1rem;line-height:1.75;max-width:500px;font-weight:300}
+
+  /* ===== HOW IT WORKS ===== */
+  .how{background:white}
+  .how-header{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;margin-bottom:3rem}
+  .flow-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+  .flow-card{background:var(--paper);border-radius:16px;padding:2rem}
+  .flow-card h3{
+    font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;
+    margin-bottom:1.25rem;display:flex;align-items:center;gap:0.75rem;
+  }
+  .flow-icon{
+    width:36px;height:36px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;
+  }
+  .icon-blue{background:#e8e8ff}
+  .icon-red{background:#ffe8e4}
+  .step-list{list-style:none;display:flex;flex-direction:column;gap:0.65rem}
+  .step-list li{display:flex;align-items:flex-start;gap:0.75rem;font-size:0.875rem;color:var(--muted);line-height:1.55}
+  .step-num{
+    width:20px;height:20px;border-radius:50%;
+    background:var(--ink);color:white;
+    font-size:0.68rem;font-weight:700;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;
+  }
+
+  /* ===== SERVICES ===== */
+  .services-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:1.25rem;margin-top:2.5rem;
+  }
+  .service-card{
+    background:var(--card);border:0.5px solid var(--border);border-radius:16px;
+    padding:1.75rem;transition:transform 0.25s,box-shadow 0.25s;cursor:default;
+  }
+  .service-card:hover{transform:translateY(-5px);box-shadow:0 20px 60px rgba(0,0,0,0.07)}
+  .svc-icon{
+    font-size:1.5rem;margin-bottom:1rem;
+    width:48px;height:48px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;background:var(--paper);
+  }
+  .service-card h3{font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;margin-bottom:0.5rem}
+  .service-card p{font-size:0.84rem;color:var(--muted);line-height:1.65}
+
+  /* ===== TECH STACK ===== */
+  .tech{background:var(--ink);color:white}
+  .tech .section-tag{color:#7b7bff}
+  .tech .section-title{color:white;max-width:100%}
+  .tech-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:1rem;margin-top:2.5rem;
+  }
+  .tech-card{
+    border:0.5px solid rgba(255,255,255,0.1);border-radius:12px;
+    padding:1.25rem 1.5rem;transition:background 0.2s;
+  }
+  .tech-card:hover{background:rgba(255,255,255,0.05)}
+  .tech-badge{
+    display:inline-block;font-size:0.62rem;padding:0.2rem 0.65rem;
+    border-radius:100px;background:rgba(26,26,255,0.3);color:#a0a0ff;
+    margin-bottom:0.75rem;letter-spacing:0.08em;text-transform:uppercase;
+  }
+  .tech-name{font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:0.3rem}
+  .tech-desc{font-size:0.8rem;color:rgba(255,255,255,0.42);line-height:1.55}
+
+  /* ===== MODEL ARCHITECTURE ===== */
+  .model-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+  .model-visual{
+    background:var(--card);border:0.5px solid var(--border);
+    border-radius:20px;padding:2rem;
+  }
+  .model-input-label{font-size:0.72rem;color:var(--muted);margin-bottom:1rem;letter-spacing:0.08em;text-transform:uppercase}
+  .model-layer{
+    display:flex;align-items:center;gap:1rem;
+    padding:0.85rem 1rem;border-radius:10px;margin-bottom:0.5rem;font-size:0.85rem;
+  }
+  .ml-lstm{background:#e8e8ff;color:#1a1aff}
+  .ml-drop{background:#fff3f0;color:#cc3300}
+  .ml-dense{background:#e8f5e9;color:#2e7d32}
+  .ml-soft{background:#fff8e1;color:#e65100}
+  .layer-label{font-weight:600;flex:1}
+  .layer-info{font-size:0.72rem;opacity:0.65}
+  .arrow-down{text-align:center;padding:0.25rem;color:var(--muted);font-size:1.1rem}
+  .accuracy-pill{
+    display:inline-block;background:#e8ffe8;color:#1a6b1a;
+    padding:0.5rem 1.2rem;border-radius:100px;
+    font-size:0.85rem;font-weight:600;margin-top:1.75rem;
+  }
+  .accuracy-note{font-size:0.78rem;color:var(--muted);margin-top:0.6rem}
+
+  /* ===== DATASET ===== */
+  .dataset-section{background:white}
+  .dataset-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start;margin-top:3rem}
+  .dataset-steps{display:flex;flex-direction:column;gap:1rem}
+  .ds-step{display:flex;gap:1rem;align-items:flex-start}
+  .ds-num{
+    width:32px;height:32px;border-radius:50%;
+    background:var(--ink);color:white;
+    font-family:'Syne',sans-serif;font-weight:800;font-size:0.8rem;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .ds-text h4{font-weight:600;font-size:0.9rem;margin-bottom:0.2rem}
+  .ds-text p{font-size:0.82rem;color:var(--muted);line-height:1.5}
+  .input-shape-box{
+    background:var(--paper);border-radius:16px;padding:2rem;
+    display:flex;flex-direction:column;gap:1.25rem;
+  }
+  .shape-item{background:white;border-radius:12px;padding:1.25rem;border:0.5px solid var(--border)}
+  .shape-label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem}
+  .shape-value{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent)}
+  .shape-desc{font-size:0.78rem;color:var(--muted);margin-top:0.25rem}
+
+  /* ===== LIMITATIONS & FUTURE ===== */
+  .lf-section{background:#f9f8f5}
+  .lf-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:3rem}
+  .lf-card{border-radius:16px;padding:2rem}
+  .lf-lim{background:#fff3f0;border:0.5px solid #ffd5cc}
+  .lf-fut{background:#f0f4ff;border:0.5px solid #ccd5ff}
+  .lf-card h3{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;margin-bottom:1.25rem}
+  .lf-lim h3{color:#cc2200}
+  .lf-fut h3{color:#0033cc}
+  .lf-item{display:flex;gap:0.75rem;align-items:flex-start;margin-bottom:0.85rem;font-size:0.875rem;color:var(--muted);line-height:1.55}
+  .lf-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+  .dot-red{background:#ff3d00}
+  .dot-blue{background:#1a1aff}
+
+  /* ===== WHY QUESTIONS (VIVA) ===== */
+  .why-section{background:var(--ink);color:white}
+  .why-section .section-tag{color:#7b7bff}
+  .why-section .section-title{color:white}
+  .why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;margin-top:2.5rem}
+  .why-card{border:0.5px solid rgba(255,255,255,0.1);border-radius:14px;padding:1.5rem}
+  .why-q{font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;color:#a0a0ff;margin-bottom:0.75rem}
+  .why-a{font-size:0.85rem;color:rgba(255,255,255,0.6);line-height:1.65}
+
+  /* ===== TEAM ===== */
+  .team-section{text-align:center}
+  .team-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:1.5rem;max-width:900px;margin:2.5rem auto 0;
+  }
+  .team-card{
+    text-align:center;padding:2rem 1.5rem;
+    background:var(--card);border:0.5px solid var(--border);border-radius:16px;
+    transition:transform 0.2s;
+  }
+  .team-card:hover{transform:translateY(-4px)}
+  .avatar{
+    width:64px;height:64px;border-radius:50%;
+    background:var(--ink);color:white;
+    font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;
+    display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;
+  }
+  .team-role{font-size:0.72rem;color:var(--accent);font-weight:500;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.4rem}
+  .team-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem}
+  .team-detail{font-size:0.8rem;color:var(--muted);margin-top:0.3rem}
+
+  /* ===== CTA ===== */
+  .cta{background:var(--ink);text-align:center;padding:7rem 2rem}
+  .cta h2{
+    font-family:'Syne',sans-serif;font-size:clamp(2rem,5vw,4rem);
+    font-weight:800;color:white;letter-spacing:-0.04em;margin-bottom:1rem;
+  }
+  .cta p{color:rgba(255,255,255,0.45);margin-bottom:2.5rem;font-size:1.05rem;font-weight:300}
+  .cta .btn-primary{background:white;color:var(--ink)}
+
+  /* ===== FOOTER ===== */
+  footer{
+    padding:2rem 3rem;border-top:0.5px solid var(--border);
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:0.8rem;color:var(--muted);
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media(max-width:900px){
+    nav{padding:1rem 1.5rem}
+    .nav-links{display:none}
+    section{padding:4rem 1.5rem}
+    .stats-bar{grid-template-columns:repeat(2,1fr);gap:0;padding:2rem 1.5rem}
+    .how-header{grid-template-columns:1fr;gap:1.5rem}
+    .flow-grid{grid-template-columns:1fr}
+    .model-grid{grid-template-columns:1fr;gap:2rem}
+    .dataset-grid{grid-template-columns:1fr;gap:2rem}
+    .lf-grid{grid-template-columns:1fr}
+    footer{flex-direction:column;gap:0.5rem;text-align:center;padding:1.5rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav>
+  <a href="#" class="logo">Deaf<span>Connect</span> AI</a>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#tech">Technology</a></li>
+    <li><a href="#model">Model</a></li>
+    <li><a href="#team">Team</a></li>
+  </ul>
+  <a href="#" class="nav-cta">Launch App</a>
+</nav>
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+  <div class="shape shape1"></div>
+  <div class="shape shape2"></div>
+  <div class="shape shape3"></div>
+
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    AI-powered communication system — Final Year Project
+  </div>
+
+  <h1>
+    Breaking the <span class="strike">barrier</span><br>
+    of <em>silence</em>
+  </h1>
+
+  <p>
+    Deaf Connect AI bridges communication between deaf/mute individuals
+    and hearing speakers using real-time sign language recognition,
+    voice synthesis, and speech-to-text technology.
+  </p>
+
+  <div class="hero-btns">
+    <a href="#" class="btn-primary">Try the Demo</a>
+    <a href="#how" class="btn-secondary">See How It Works</a>
+  </div>
+</div>
+
+<!-- ===== STATS BAR ===== -->
+<div class="stats-bar">
+  <div>
+    <div class="stat-num">21</div>
+    <div class="stat-label">Hand Landmarks</div>
+  </div>
+  <div>
+    <div class="stat-num">63</div>
+    <div class="stat-label">Features per Frame</div>
+  </div>
+  <div>
+    <div class="stat-num">~95%</div>
+    <div class="stat-label">Training Accuracy</div>
+  </div>
+  <div>
+    <div class="stat-num">Real-time</div>
+    <div class="stat-label">Processing Speed</div>
+  </div>
+</div>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="how" id="how">
+  <div class="container">
+    <div class="how-header">
+      <div>
+        <div class="section-tag">System Workflow</div>
+        <div class="section-title">Two-way communication in real time</div>
+      </div>
+      <p class="section-sub">
+        Our system supports both Sign-to-Voice and Voice-to-Text flows,
+        enabling seamless two-way conversation between deaf and hearing individuals
+        without any special training required.
+      </p>
+    </div>
+    <div class="flow-grid">
+      <div class="flow-card">
+        <h3>
+          <span class="flow-icon icon-blue">👋</span>
+          Sign Language → Voice
+        </h3>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Camera captures real-time video feed from the user</li>
+          <li><span class="step-num">2</span>MediaPipe detects 21 hand landmarks per frame</li>
+          <li><span class="step-num">3</span>Landmarks converted to 63 feature vectors (21 × x,y,z)</li>
+          <li><span class="step-num">4</span>Sequence of 20 frames passed to LSTM model as (1, 20, 63)</li>
+          <li><span class="step-num">5</span>Model predicts the sign gesture class with probabilities</li>
+          <li><span class="step-num">6</span>Prediction converted to text and spoken via pyttsx3</li>
+        </ul>
+      </div>
+      <div class="flow-card">
+        <h3>
+          <span class="flow-icon icon-red">🎙️</span>
+          Voice → Text
+        </h3>
+        <ul class="step-list">
+          <li><span class="step-num">1</span>Microphone captures live speech audio input</li>
+          <li><span class="step-num">2</span>SpeechRecognition library processes the audio stream</li>
+          <li><span class="step-num">3</span>Speech is accurately transcribed into readable text</li>
+          <li><span class="step-num">4</span>Text is displayed clearly on screen for the deaf user</li>
+          <li><span class="step-num">5</span>Optional text-to-speech replay available for confirmation</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SERVICES ===== -->
+<section id="services">
+  <div class="container">
+    <div class="section-tag">What We Offer</div>
+    <div class="section-title">Core services</div>
+    <p class="section-sub">Everything needed for inclusive, real-time communication powered by deep learning.</p>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="svc-icon">📹</div>
+        <h3>Real-time Sign Detection</h3>
+        <p>Live camera feed with instant gesture recognition powered by MediaPipe landmark tracking and LSTM neural networks.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">🔊</div>
+        <h3>Sign to Voice Conversion</h3>
+        <p>Detected signs are instantly converted to natural spoken language using offline TTS — no internet connection required.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">📝</div>
+        <h3>Voice to Text Conversion</h3>
+        <p>Spoken language is transcribed to visible text in real time, making conversations fully accessible for deaf users.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">🤖</div>
+        <h3>AI Gesture Recognition</h3>
+        <p>LSTM model trained on custom gesture sequences captures temporal patterns in sign language beyond what static models can achieve.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">📡</div>
+        <h3>Offline Voice Support</h3>
+        <p>pyttsx3 enables text-to-speech without internet, ensuring uninterrupted communication in any environment.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">🖥️</div>
+        <h3>Interactive Web Interface</h3>
+        <p>Built with Streamlit for a clean, responsive, and easy-to-use interface accessible by anyone without technical knowledge.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">🗃️</div>
+        <h3>Custom Dataset Training</h3>
+        <p>Trained on a custom-built video dataset for improved accuracy and real-world performance on diverse hand shapes.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">♿</div>
+        <h3>Assistive Technology</h3>
+        <p>Designed specifically to empower differently-abled individuals with a fully inclusive communication bridge.</p>
+      </div>
+      <div class="service-card">
+        <div class="svc-icon">🚀</div>
+        <h3>Scalable AI Solution</h3>
+        <p>Architecture is designed to scale — easily expandable to support more gestures, full sentences, and mobile deployment.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TECH STACK ===== -->
+<section class="tech" id="tech">
+  <div class="container">
+    <div class="section-tag">Tech Stack</div>
+    <div class="section-title">Built with powerful technologies</div>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-badge">UI Framework</div>
+        <div class="tech-name">Streamlit</div>
+        <div class="tech-desc">Fast, interactive web app interface with real-time feedback and minimal setup required</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-badge">Computer Vision</div>
+        <div class="tech-name">OpenCV (cv2)</div>
+        <div class="tech-desc">Real-time webcam capture and video frame preprocessing for gesture analysis</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-badge">Hand Tracking</div>
+        <div class="tech-name">MediaPipe</div>
+        <div class="tech-desc">21-point hand landmark detection with x, y, z coordinates at minimal compute cost</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-badge">Deep Learning</div>
+        <div class="tech-name">TensorFlow / Keras</div>
+        <div class="tech-desc">Model training and inference pipeline for sequence-based gesture classification</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-badge">Core Model</div>
+        <div class="tech-name">LSTM Network</div>
+        <div class="tech-desc">Temporal sequence learning designed to capture time-based dependencies in sign language</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-badge">Text-to-Speech</div>
+        <div class="tech-name">pyttsx3</div>
+        <div class="tech-desc">Offline voice synthesis converting predicted text into spoken output without internet</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-badge">Speech-to-Text</div>
+        <div class="tech-name">SpeechRecognition</div>
+        <div class="tech-desc">Converts live spoken audio into readable text for display to deaf users</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-badge">Data Handling</div>
+        <div class="tech-name">NumPy</div>
+        <div class="tech-desc">Efficient numerical array operations for converting landmarks into model-ready feature vectors</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== MODEL ARCHITECTURE ===== -->
+<section id="model">
+  <div class="container">
+    <div class="model-grid">
+      <div>
+        <div class="section-tag">Deep Learning</div>
+        <div class="section-title">LSTM model architecture</div>
+        <p class="section-sub">
+          Sign language is sequential data — LSTM captures temporal dependencies
+          across frames that CNN alone cannot, making it ideal for recognizing
+          gestures that evolve over time.
+        </p>
+        <br>
+        <p class="section-sub">
+          <strong>Why not CNN only?</strong> CNN works for static images.
+          Sign language requires understanding the sequence of movements,
+          which is exactly what LSTM is designed to handle.
+        </p>
+        <div class="accuracy-pill">Training Accuracy: ~90–95%</div>
+        <p class="accuracy-note">Real-time accuracy varies with lighting and hand positioning</p>
+      </div>
+      <div class="model-visual">
+        <div class="model-input-label">Input Shape: (1, 20, 63)</div>
+        <div class="model-layer ml-lstm">
+          <span class="layer-label">LSTM Layer 1</span>
+          <span class="layer-info">sequence learning</span>
+        </div>
+        <div class="arrow-down">↓</div>
+        <div class="model-layer ml-drop">
+          <span class="layer-label">Dropout</span>
+          <span class="layer-info">regularization</span>
+        </div>
+        <div class="arrow-down">↓</div>
+        <div class="model-layer ml-lstm">
+          <span class="layer-label">LSTM Layer 2</span>
+          <span class="layer-info">deeper context</span>
+        </div>
+        <div class="arrow-down">↓</div>
+        <div class="model-layer ml-drop">
+          <span class="layer-label">Dropout</span>
+          <span class="layer-info">prevent overfitting</span>
+        </div>
+        <div class="arrow-down">↓</div>
+        <div class="model-layer ml-dense">
+          <span class="layer-label">Dense Layer</span>
+          <span class="layer-info">feature compression</span>
+        </div>
+        <div class="arrow-down">↓</div>
+        <div class="model-layer ml-soft">
+          <span class="layer-label">Softmax Output</span>
+          <span class="layer-info">class probabilities</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DATASET ===== -->
+<section class="dataset-section" id="dataset">
+  <div class="container">
+    <div class="section-tag">Custom Dataset</div>
+    <div class="section-title">How we built the training data</div>
+    <div class="dataset-grid">
+      <div class="dataset-steps">
+        <div class="ds-step">
+          <div class="ds-num">1</div>
+          <div class="ds-text">
+            <h4>Record videos</h4>
+            <p>Recorded multiple video clips for each sign language gesture under different conditions</p>
+          </div>
+        </div>
+        <div class="ds-step">
+          <div class="ds-num">2</div>
+          <div class="ds-text">
+            <h4>Extract frames</h4>
+            <p>Extracted individual frames from each recorded video for processing</p>
+          </div>
+        </div>
+        <div class="ds-step">
+          <div class="ds-num">3</div>
+          <div class="ds-text">
+            <h4>Detect landmarks</h4>
+            <p>Used MediaPipe to extract 21 hand landmarks (x, y, z) from each frame</p>
+          </div>
+        </div>
+        <div class="ds-step">
+          <div class="ds-num">4</div>
+          <div class="ds-text">
+            <h4>Build feature vectors</h4>
+            <p>Each frame produces 63 features (21 landmarks × 3 coordinates)</p>
+          </div>
+        </div>
+        <div class="ds-step">
+          <div class="ds-num">5</div>
+          <div class="ds-text">
+            <h4>Create sequences</h4>
+            <p>Grouped 20 consecutive frames into one sequence representing a single gesture</p>
+          </div>
+        </div>
+        <div class="ds-step">
+          <div class="ds-num">6</div>
+          <div class="ds-text">
+            <h4>Label and train</h4>
+            <p>Each sequence labeled with its gesture class and used to train the LSTM model</p>
+          </div>
+        </div>
+      </div>
+      <div class="input-shape-box">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:0.5rem">Dataset Shape Summary</div>
+        <div class="shape-item">
+          <div class="shape-label">Features per Frame</div>
+          <div class="shape-value">63</div>
+          <div class="shape-desc">21 landmarks × 3 (x, y, z coordinates)</div>
+        </div>
+        <div class="shape-item">
+          <div class="shape-label">Frames per Sequence</div>
+          <div class="shape-value">20</div>
+          <div class="shape-desc">Temporal window capturing full gesture motion</div>
+        </div>
+        <div class="shape-item">
+          <div class="shape-label">Dataset Input Shape</div>
+          <div class="shape-value">(20, 63)</div>
+          <div class="shape-desc">Per training sample shape</div>
+        </div>
+        <div class="shape-item">
+          <div class="shape-label">Model Input Shape</div>
+          <div class="shape-value">(1, 20, 63)</div>
+          <div class="shape-desc">Batch size 1 for real-time inference</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== LIMITATIONS & FUTURE ===== -->
+<section class="lf-section" id="future">
+  <div class="container">
+    <div class="section-tag">Honest Assessment</div>
+    <div class="section-title">Limitations & future roadmap</div>
+    <div class="lf-grid">
+      <div class="lf-card lf-lim">
+        <h3>Current limitations</h3>
+        <div class="lf-item"><span class="lf-dot dot-red"></span>Predicts single words, not full sentences or continuous signing</div>
+        <div class="lf-item"><span class="lf-dot dot-red"></span>Trained on isolated gestures, not connected sign language sequences</div>
+        <div class="lf-item"><span class="lf-dot dot-red"></span>Accuracy drops in low-light or complex background conditions</div>
+        <div class="lf-item"><span class="lf-dot dot-red"></span>Current vocabulary limited to the custom dataset size</div>
+        <div class="lf-item"><span class="lf-dot dot-red"></span>Requires stable camera positioning for best results</div>
+      </div>
+      <div class="lf-card lf-fut">
+        <h3>Future improvements</h3>
+        <div class="lf-item"><span class="lf-dot dot-blue"></span>Sentence-level prediction using NLP integration post-gesture recognition</div>
+        <div class="lf-item"><span class="lf-dot dot-blue"></span>Transformer-based models (like BERT) for richer language understanding</div>
+        <div class="lf-item"><span class="lf-dot dot-blue"></span>Larger and more diverse training dataset across multiple signers</div>
+        <div class="lf-item"><span class="lf-dot dot-blue"></span>Mobile app deployment (Android/iOS) for portable use anywhere</div>
+        <div class="lf-item"><span class="lf-dot dot-blue"></span>Continuous real-time sign language detection without pauses</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== WHY QUESTIONS ===== -->
+<section class="why-section">
+  <div class="container">
+    <div class="section-tag">Viva Preparation</div>
+    <div class="section-title">Key technical decisions</div>
+    <div class="why-grid">
+      <div class="why-card">
+        <div class="why-q">Why LSTM?</div>
+        <div class="why-a">Sign language is sequential data. LSTM is designed to capture temporal dependencies across frames — something CNN cannot do alone. Each gesture spans multiple frames, making sequence modeling essential.</div>
+      </div>
+      <div class="why-card">
+        <div class="why-q">Why MediaPipe?</div>
+        <div class="why-a">MediaPipe provides efficient and accurate real-time hand tracking with minimal computational cost. It extracts 21 precise landmarks with x, y, z coordinates directly from camera frames.</div>
+      </div>
+      <div class="why-card">
+        <div class="why-q">Why not CNN only?</div>
+        <div class="why-a">CNN excels at recognizing static images. But sign language requires understanding movement patterns over time. LSTM processes sequences of frames, capturing the temporal flow that defines each gesture.</div>
+      </div>
+      <div class="why-card">
+        <div class="why-q">Why custom dataset?</div>
+        <div class="why-a">Public sign language datasets are often recorded in controlled studio environments. A custom dataset allows us to train for real-world conditions and the specific vocabulary our system needs to recognize.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TEAM ===== -->
+<section class="team-section" id="team">
+  <div class="section-tag">Our Team</div>
+  <div class="section-title" style="margin:0 auto 0.5rem;text-align:center">The people behind the project</div>
+  <div class="team-grid">
+    <div class="team-card">
+      <div class="avatar">AI</div>
+      <div class="team-role">AI Engineer</div>
+      <div class="team-name">Your Name</div>
+      <div class="team-detail">Model Development & Training</div>
+    </div>
+    <div class="team-card">
+      <div class="avatar">FE</div>
+      <div class="team-role">Frontend Developer</div>
+      <div class="team-name">Your Name</div>
+      <div class="team-detail">UI / UX Design & Web</div>
+    </div>
+    <div class="team-card">
+      <div class="avatar">BE</div>
+      <div class="team-role">Backend Developer</div>
+      <div class="team-name">Your Name</div>
+      <div class="team-detail">Integration & API Layer</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="cta">
+  <h2>Communication for everyone.</h2>
+  <p>AI-powered. Inclusive by design. Built for the deaf and mute community.</p>
+  <a href="#" class="btn-primary">Launch Deaf Connect AI</a>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <a href="#" class="logo" style="text-decoration:none;font-size:0.9rem">Deaf<span style="color:var(--accent)">Connect</span> AI</a>
+  <div>Breaking communication barriers with artificial intelligence.</div>
+  <div>Final Year Project — 2025</div>
+</footer>
+
+</body>
+</html>
