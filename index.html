@@ -972,7 +972,7 @@
 
   // Backend health check
   function getApiUrl() {
-    var val = ($("apiUrlInput").value || "").trim().replace(//+$/, "");
+    var val = ($("apiUrlInput").value || "").trim().replace(/[/]+$/, "");
     state.apiBase = val || "https://deaf-connect-api.onrender.com";
     return state.apiBase;
   }
