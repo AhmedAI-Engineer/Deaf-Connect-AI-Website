@@ -1,743 +1,1544 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" id="top">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deaf Connect AI – Sign Language Communication System</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<title>Deaf Connect AI — Bidirectional Sign Language Communication System</title>
+<meta name="description" content="Real-time bidirectional sign language communication powered by MediaPipe 2-hand 126-D landmarks, a 5-layer Dense Neural Network, sentence synthesis, and speech.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous" defer></script>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
   :root{
-    --ink:#0a0a0f;
-    --paper:#f5f3ef;
-    --accent:#1a1aff;
-    --accent2:#ff3d00;
-    --muted:#6b6b7b;
-    --card:#ffffff;
-    --border:rgba(10,10,15,0.08);
+    --bg:#080a11;
+    --bg-elev:#0f1320;
+    --card:#14192b;
+    --card-2:#192038;
+    --ink:#f3f5fc;
+    --muted:#9ba6c4;
+    --muted-2:#6c7796;
+    --accent:#5b6cff;
+    --accent-glow:rgba(91,108,255,0.22);
+    --rose:#e94560;
+    --rose-glow:rgba(233,69,96,0.18);
+    --green:#22c55e;
+    --amber:#f59e0b;
+    --border:rgba(255,255,255,0.08);
+    --border-strong:rgba(255,255,255,0.16);
   }
   html{scroll-behavior:smooth}
-  body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);overflow-x:hidden}
+  body{
+    font-family:'DM Sans',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  a{color:inherit}
+  button{font-family:inherit;cursor:pointer}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+    background:rgba(255,255,255,0.07);
+    padding:0.12rem 0.42rem;
+    border-radius:6px;
+    font-size:0.86em;
+    color:#c7d2fe;
+  }
 
   /* ===== NAVBAR ===== */
   nav{
     position:fixed;top:0;left:0;right:0;z-index:100;
-    padding:1.2rem 3rem;
-    display:flex;align-items:center;justify-content:space-between;
-    background:rgba(245,243,239,0.88);
-    backdrop-filter:blur(14px);
-    border-bottom:0.5px solid var(--border);
+    padding:1rem 2.5rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1.5rem;
+    background:rgba(8,10,17,0.84);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
   }
-  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-0.02em;text-decoration:none;color:var(--ink)}
+  .logo{
+    font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;
+    letter-spacing:-0.02em;text-decoration:none;color:var(--ink);
+    display:inline-flex;align-items:center;gap:0.45rem;
+  }
   .logo span{color:var(--accent)}
-  .nav-links{display:flex;gap:2rem;list-style:none}
-  .nav-links a{text-decoration:none;color:var(--muted);font-size:0.9rem;font-weight:500;transition:color 0.2s}
-  .nav-links a:hover{color:var(--ink)}
-  .nav-cta{
-    background:var(--ink);color:var(--paper);
-    padding:0.55rem 1.3rem;border-radius:100px;
-    font-size:0.85rem;font-weight:500;text-decoration:none;
-    transition:opacity 0.2s;
+  .nav-links{display:flex;gap:1.6rem;list-style:none;align-items:center}
+  .nav-links a{
+    text-decoration:none;color:var(--muted);font-size:0.9rem;font-weight:500;
+    transition:color 0.2s;
   }
-  .nav-cta:hover{opacity:0.8}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-actions{display:flex;align-items:center;gap:0.75rem}
+  .nav-cta{
+    background:linear-gradient(135deg,var(--accent),#4353e8);
+    color:#fff;padding:0.55rem 1.25rem;border-radius:100px;
+    font-size:0.85rem;font-weight:600;text-decoration:none;
+    box-shadow:0 6px 22px var(--accent-glow);
+    transition:transform 0.2s,opacity 0.2s;
+    white-space:nowrap;
+  }
+  .nav-cta:hover{transform:translateY(-1px);opacity:0.94}
+  .nav-toggle{
+    display:none;background:var(--card);border:1px solid var(--border);
+    color:var(--ink);padding:0.45rem 0.7rem;border-radius:10px;font-size:0.9rem;
+  }
 
   /* ===== HERO ===== */
   .hero{
-    min-height:100vh;
+    min-height:92vh;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;padding:8rem 2rem 4rem;
+    text-align:center;padding:8.5rem 1.5rem 4.5rem;
     position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(91,108,255,0.16), transparent 42%),
+      radial-gradient(circle at 80% 70%, rgba(233,69,96,0.12), transparent 44%),
+      var(--bg);
   }
   .hero-badge{
-    display:inline-flex;align-items:center;gap:0.5rem;
-    background:var(--card);border:0.5px solid var(--border);border-radius:100px;
-    padding:0.4rem 1rem;font-size:0.8rem;color:var(--muted);margin-bottom:2rem;
+    display:inline-flex;align-items:center;gap:0.55rem;
+    background:rgba(20,25,43,0.9);border:1px solid var(--border-strong);
+    border-radius:100px;padding:0.42rem 1.05rem;
+    font-size:0.8rem;color:var(--muted);margin-bottom:1.8rem;
   }
-  .badge-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
-
+  .badge-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 10px var(--green);animation:pulse 2s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}
   .hero h1{
     font-family:'Syne',sans-serif;
-    font-size:clamp(3rem,7vw,6rem);
-    font-weight:800;line-height:1.0;letter-spacing:-0.04em;
-    margin-bottom:1.5rem;max-width:900px;
+    font-size:clamp(2.6rem,6.5vw,5.4rem);
+    font-weight:800;line-height:1.02;letter-spacing:-0.04em;
+    margin-bottom:1.4rem;max-width:920px;
   }
   .hero h1 em{font-style:normal;color:var(--accent)}
-  .hero h1 .strike{position:relative;color:var(--muted)}
+  .hero h1 .strike{position:relative;color:var(--muted-2)}
   .hero h1 .strike::after{
-    content:'';position:absolute;left:0;top:50%;
-    width:100%;height:3px;background:var(--accent2);transform:rotate(-2deg);
+    content:'';position:absolute;left:-2%;top:52%;
+    width:104%;height:3px;background:var(--rose);transform:rotate(-2deg);
   }
   .hero p{
-    font-size:1.15rem;color:var(--muted);
-    max-width:520px;line-height:1.75;margin-bottom:2.5rem;font-weight:300;
+    font-size:1.1rem;color:var(--muted);max-width:650px;
+    line-height:1.75;margin-bottom:2.2rem;font-weight:400;
   }
   .hero-btns{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}
-
   .btn-primary{
-    background:var(--ink);color:var(--paper);
-    padding:0.85rem 2rem;border-radius:100px;
-    text-decoration:none;font-weight:500;font-size:0.95rem;
-    transition:transform 0.2s,opacity 0.2s;display:inline-block;
+    background:linear-gradient(135deg,var(--accent),#4353e8);
+    color:#fff;padding:0.88rem 2rem;border-radius:100px;
+    text-decoration:none;font-weight:600;font-size:0.95rem;border:none;
+    box-shadow:0 10px 28px var(--accent-glow);
+    transition:transform 0.2s,opacity 0.2s;display:inline-flex;align-items:center;gap:0.5rem;
   }
-  .btn-primary:hover{opacity:0.85;transform:translateY(-2px)}
+  .btn-primary:hover{transform:translateY(-2px);opacity:0.95}
   .btn-secondary{
-    background:transparent;color:var(--ink);
-    padding:0.85rem 2rem;border-radius:100px;
+    background:rgba(255,255,255,0.03);color:var(--ink);
+    padding:0.88rem 2rem;border-radius:100px;
     text-decoration:none;font-weight:500;font-size:0.95rem;
-    border:1.5px solid var(--ink);transition:background 0.2s,color 0.2s;display:inline-block;
+    border:1px solid var(--border-strong);
+    transition:background 0.2s,border-color 0.2s;display:inline-flex;align-items:center;gap:0.5rem;
   }
-  .btn-secondary:hover{background:var(--ink);color:var(--paper)}
-
-  /* Floating BG shapes */
-  .shape{position:absolute;border-radius:50%;opacity:0.06;animation:float 8s ease-in-out infinite;pointer-events:none}
-  .shape1{width:400px;height:400px;background:var(--accent);top:-100px;right:-100px;animation-delay:0s}
-  .shape2{width:300px;height:300px;background:var(--accent2);bottom:-50px;left:-80px;animation-delay:3s}
-  .shape3{width:200px;height:200px;background:var(--accent);bottom:20%;right:5%;animation-delay:5s}
-  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+  .btn-secondary:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.3)}
 
   /* ===== STATS BAR ===== */
   .stats-bar{
-    background:var(--ink);color:white;
-    padding:2.5rem 3rem;
-    display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;text-align:center;
+    background:var(--bg-elev);
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    padding:2.2rem 2rem;
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;text-align:center;
   }
-  .stat-num{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800}
-  .stat-label{font-size:0.78rem;color:rgba(255,255,255,0.45);margin-top:0.3rem;text-transform:uppercase;letter-spacing:0.1em}
+  .stat-num{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--ink)}
+  .stat-num span{color:var(--accent)}
+  .stat-label{
+    font-size:0.76rem;color:var(--muted-2);margin-top:0.25rem;
+    text-transform:uppercase;letter-spacing:0.1em;
+  }
 
   /* ===== SHARED SECTION STYLES ===== */
-  section{padding:6rem 3rem}
-  .container{max-width:1100px;margin:0 auto}
-  .section-tag{font-size:0.72rem;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);margin-bottom:0.85rem}
-  .section-title{font-family:'Syne',sans-serif;font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-0.03em;line-height:1.1;margin-bottom:1rem;max-width:620px}
-  .section-sub{color:var(--muted);font-size:1rem;line-height:1.75;max-width:500px;font-weight:300}
+  section{padding:5.5rem 2rem}
+  .container{max-width:1140px;margin:0 auto}
+  .section-tag{
+    font-size:0.74rem;font-weight:700;letter-spacing:0.15em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:0.7rem;
+  }
+  .section-title{
+    font-family:'Syne',sans-serif;
+    font-size:clamp(1.9rem,3.6vw,2.8rem);
+    font-weight:800;letter-spacing:-0.03em;line-height:1.12;
+    margin-bottom:0.9rem;max-width:680px;
+  }
+  .section-sub{color:var(--muted);font-size:1rem;line-height:1.75;max-width:620px}
+
+  /* ===== STUDIO ===== */
+  .studio-section{background:var(--bg-elev);border-bottom:1px solid var(--border)}
+  .conn-bar{
+    margin-top:2rem;
+    background:var(--card);border:1px solid var(--border-strong);
+    border-radius:18px;padding:1rem 1.2rem;
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;
+  }
+  .conn-left{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;flex:1;min-width:260px}
+  .conn-label{font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted)}
+  .conn-input{
+    flex:1;min-width:220px;background:var(--bg);color:var(--ink);
+    border:1px solid var(--border-strong);border-radius:10px;
+    padding:0.55rem 0.85rem;font-size:0.88rem;outline:none;
+  }
+  .conn-input:focus{border-color:var(--accent)}
+  .conn-btns{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+  .btn-sm{
+    background:rgba(255,255,255,0.06);color:var(--ink);
+    border:1px solid var(--border-strong);border-radius:10px;
+    padding:0.5rem 0.85rem;font-size:0.82rem;font-weight:600;
+    transition:background 0.18s,border-color 0.18s;
+  }
+  .btn-sm:hover{background:rgba(255,255,255,0.12);border-color:var(--accent)}
+  .btn-sm.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn-sm.rose{background:var(--rose);border-color:var(--rose);color:#fff}
+  .btn-sm:disabled{opacity:0.45;cursor:not-allowed}
+  .status-pill{
+    display:inline-flex;align-items:center;gap:0.45rem;
+    padding:0.38rem 0.85rem;border-radius:999px;font-size:0.78rem;font-weight:600;
+    border:1px solid var(--border-strong);background:rgba(255,255,255,0.04);color:var(--muted);
+  }
+  .status-pill.online{background:rgba(34,197,94,0.12);border-color:rgba(34,197,94,0.4);color:#86efac}
+  .status-pill.offline{background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.4);color:#fcd34d}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+  .studio-tabs{
+    display:flex;gap:0.6rem;flex-wrap:wrap;margin:1.5rem 0 1.25rem;
+  }
+  .tab-btn{
+    background:var(--card);color:var(--muted);
+    border:1px solid var(--border);border-radius:12px;
+    padding:0.7rem 1.2rem;font-size:0.9rem;font-weight:600;
+    transition:all 0.18s;
+  }
+  .tab-btn:hover{color:var(--ink);border-color:var(--border-strong)}
+  .tab-btn.active{
+    background:linear-gradient(135deg,var(--accent),#4353e8);
+    color:#fff;border-color:transparent;box-shadow:0 8px 24px var(--accent-glow);
+  }
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+
+  .studio-grid{
+    display:grid;grid-template-columns:1.15fr 0.85fr;gap:1.5rem;align-items:start;
+  }
+  .panel-card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:20px;padding:1.4rem;
+  }
+  .panel-card h3{
+    font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;
+    margin-bottom:0.35rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;
+  }
+  .panel-sub{font-size:0.84rem;color:var(--muted);margin-bottom:1rem}
+
+  /* Webcam box */
+  .cam-wrap{
+    position:relative;width:100%;aspect-ratio:4/3;border-radius:14px;
+    overflow:hidden;background:#05070d;border:1px solid var(--border-strong);
+    display:flex;align-items:center;justify-content:center;
+  }
+  #webcamVideo{display:none}
+  #webcamCanvas{width:100%;height:100%;object-fit:cover;display:block}
+  .cam-overlay-msg{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;padding:1.5rem;color:var(--muted);
+    background:rgba(8,10,17,0.82);font-size:0.9rem;gap:0.6rem;
+  }
+  .cam-overlay-msg.hidden{display:none}
+  .cam-hud{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:0.6rem;margin-top:0.85rem;
+  }
+  .hud-metric{
+    background:var(--bg);border:1px solid var(--border);border-radius:12px;
+    padding:0.6rem 0.75rem;
+  }
+  .hud-k{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted-2)}
+  .hud-v{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin-top:0.15rem}
+  .progress-track{
+    width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,0.08);
+    overflow:hidden;margin-top:0.75rem;
+  }
+  .progress-fill{
+    height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,var(--rose),var(--green));
+    transition:width 0.15s ease;
+  }
+  .cam-controls{display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.9rem}
+  .notice-box{
+    margin-top:0.85rem;padding:0.75rem 0.9rem;border-radius:12px;
+    font-size:0.82rem;line-height:1.5;
+    background:rgba(91,108,255,0.1);border:1px solid rgba(91,108,255,0.28);color:#c7d2fe;
+  }
+  .notice-box.warn{
+    background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.3);color:#fde68a;
+  }
+
+  /* Simulator & Buffer */
+  .buffer-box{
+    background:var(--bg);border:1px solid var(--border-strong);border-radius:14px;
+    padding:0.85rem 1rem;min-height:56px;display:flex;align-items:center;
+    flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;
+  }
+  .word-pill{
+    display:inline-flex;align-items:center;gap:0.35rem;
+    background:rgba(91,108,255,0.18);border:1px solid rgba(91,108,255,0.45);
+    color:#e0e7ff;padding:0.32rem 0.72rem;border-radius:999px;
+    font-size:0.85rem;font-weight:600;
+  }
+  .sentence-box{
+    background:linear-gradient(135deg,rgba(233,69,96,0.12),rgba(91,108,255,0.12));
+    border:1px solid rgba(233,69,96,0.32);
+    border-radius:14px;padding:1rem 1.15rem;margin-bottom:0.9rem;
+  }
+  .sentence-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:0.25rem}
+  .sentence-text{font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:700;color:#fff;min-height:1.6em}
+  .sign-pad{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:0.45rem;margin-top:0.85rem;
+  }
+  .sign-btn{
+    background:var(--bg);color:var(--ink);border:1px solid var(--border);
+    border-radius:10px;padding:0.52rem 0.4rem;font-size:0.78rem;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:0.15rem;
+    transition:all 0.15s;
+  }
+  .sign-btn:hover{border-color:var(--accent);background:var(--card-2);transform:translateY(-1px)}
+  .sign-btn .em{font-size:1.15rem}
+  .preset-list{
+    display:flex;flex-direction:column;gap:0.45rem;max-height:240px;overflow-y:auto;margin-top:0.75rem;
+  }
+  .preset-btn{
+    text-align:left;background:var(--bg);color:var(--ink);
+    border:1px solid var(--border);border-radius:10px;padding:0.55rem 0.75rem;
+    display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.8rem;
+    transition:border-color 0.15s,background 0.15s;
+  }
+  .preset-btn:hover{border-color:var(--rose);background:var(--card-2)}
+  .preset-cat{
+    font-size:0.68rem;padding:0.15rem 0.5rem;border-radius:999px;
+    background:rgba(255,255,255,0.08);color:var(--muted);white-space:nowrap;
+  }
+  .history-list{display:flex;flex-direction:column;gap:0.4rem;margin-top:0.7rem;max-height:150px;overflow-y:auto}
+  .history-item{
+    background:var(--bg);border:1px solid var(--border);border-radius:9px;
+    padding:0.48rem 0.75rem;font-size:0.82rem;color:var(--muted);
+    display:flex;justify-content:space-between;align-items:center;gap:0.5rem;
+  }
+
+  /* Voice -> Text */
+  .caption-display{
+    background:#05070d;border:2px solid var(--accent);border-radius:16px;
+    padding:1.5rem;min-height:160px;font-family:'Syne',sans-serif;
+    font-size:clamp(1.35rem,2.5vw,1.9rem);font-weight:700;line-height:1.35;
+    color:#fff;display:flex;align-items:center;
+  }
+  .caption-display.empty{color:var(--muted-2);font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:400}
+  .file-upload-label{
+    display:inline-flex;align-items:center;gap:0.45rem;
+    background:rgba(255,255,255,0.06);border:1px solid var(--border-strong);
+    border-radius:10px;padding:0.5rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;
+  }
+  .file-upload-label:hover{background:rgba(255,255,255,0.12)}
+
+  /* Sign Guide */
+  .guide-toolbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.1rem}
+  .guide-search{
+    flex:1;min-width:240px;max-width:420px;background:var(--bg);color:var(--ink);
+    border:1px solid var(--border-strong);border-radius:12px;padding:0.65rem 1rem;font-size:0.9rem;outline:none;
+  }
+  .guide-search:focus{border-color:var(--accent)}
+  .guide-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+  .guide-card{
+    background:var(--bg);border:1px solid var(--border);border-radius:16px;
+    padding:1.15rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.8rem;
+    transition:border-color 0.18s,transform 0.18s;
+  }
+  .guide-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .guide-head{display:flex;align-items:center;gap:0.65rem;margin-bottom:0.45rem}
+  .guide-emoji{font-size:1.65rem}
+  .guide-word{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;text-transform:uppercase;color:var(--rose)}
+  .guide-desc{font-size:0.84rem;color:var(--muted);line-height:1.55}
 
   /* ===== HOW IT WORKS ===== */
-  .how{background:white}
-  .how-header{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;margin-bottom:3rem}
-  .flow-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
-  .flow-card{background:var(--paper);border-radius:16px;padding:2rem}
+  .flow-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:2.5rem}
+  .flow-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2rem}
   .flow-card h3{
-    font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;
+    font-family:'Syne',sans-serif;font-size:1.12rem;font-weight:700;
     margin-bottom:1.25rem;display:flex;align-items:center;gap:0.75rem;
   }
   .flow-icon{
-    width:36px;height:36px;border-radius:8px;
-    display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;
+    width:38px;height:38px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;
   }
-  .icon-blue{background:#e8e8ff}
-  .icon-red{background:#ffe8e4}
-  .step-list{list-style:none;display:flex;flex-direction:column;gap:0.65rem}
-  .step-list li{display:flex;align-items:flex-start;gap:0.75rem;font-size:0.875rem;color:var(--muted);line-height:1.55}
+  .icon-blue{background:rgba(91,108,255,0.18)}
+  .icon-red{background:rgba(233,69,96,0.18)}
+  .step-list{list-style:none;display:flex;flex-direction:column;gap:0.8rem}
+  .step-list li{display:flex;align-items:flex-start;gap:0.75rem;font-size:0.9rem;color:var(--muted);line-height:1.55}
   .step-num{
-    width:20px;height:20px;border-radius:50%;
-    background:var(--ink);color:white;
-    font-size:0.68rem;font-weight:700;
+    width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:0.72rem;font-weight:700;
     display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;
   }
 
-  /* ===== SERVICES ===== */
-  .services-grid{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
-    gap:1.25rem;margin-top:2.5rem;
-  }
-  .service-card{
-    background:var(--card);border:0.5px solid var(--border);border-radius:16px;
-    padding:1.75rem;transition:transform 0.25s,box-shadow 0.25s;cursor:default;
-  }
-  .service-card:hover{transform:translateY(-5px);box-shadow:0 20px 60px rgba(0,0,0,0.07)}
-  .svc-icon{
-    font-size:1.5rem;margin-bottom:1rem;
-    width:48px;height:48px;border-radius:12px;
-    display:flex;align-items:center;justify-content:center;background:var(--paper);
-  }
-  .service-card h3{font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;margin-bottom:0.5rem}
-  .service-card p{font-size:0.84rem;color:var(--muted);line-height:1.65}
-
-  /* ===== TECH STACK ===== */
-  .tech{background:var(--ink);color:white}
-  .tech .section-tag{color:#7b7bff}
-  .tech .section-title{color:white;max-width:100%}
-  .tech-grid{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-    gap:1rem;margin-top:2.5rem;
-  }
-  .tech-card{
-    border:0.5px solid rgba(255,255,255,0.1);border-radius:12px;
-    padding:1.25rem 1.5rem;transition:background 0.2s;
-  }
-  .tech-card:hover{background:rgba(255,255,255,0.05)}
-  .tech-badge{
-    display:inline-block;font-size:0.62rem;padding:0.2rem 0.65rem;
-    border-radius:100px;background:rgba(26,26,255,0.3);color:#a0a0ff;
-    margin-bottom:0.75rem;letter-spacing:0.08em;text-transform:uppercase;
-  }
-  .tech-name{font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:0.3rem}
-  .tech-desc{font-size:0.8rem;color:rgba(255,255,255,0.42);line-height:1.55}
-
-  /* ===== MODEL ARCHITECTURE ===== */
-  .model-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
-  .model-visual{
-    background:var(--card);border:0.5px solid var(--border);
-    border-radius:20px;padding:2rem;
-  }
-  .model-input-label{font-size:0.72rem;color:var(--muted);margin-bottom:1rem;letter-spacing:0.08em;text-transform:uppercase}
+  /* ===== MODEL & TRAINING ===== */
+  .model-section{background:var(--bg-elev);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .model-grid{display:grid;grid-template-columns:1.1fr 0.9fr;gap:2.5rem;align-items:start;margin-top:2rem}
+  .layer-stack{display:flex;flex-direction:column;gap:0.55rem}
   .model-layer{
-    display:flex;align-items:center;gap:1rem;
-    padding:0.85rem 1rem;border-radius:10px;margin-bottom:0.5rem;font-size:0.85rem;
+    background:var(--card);border:1px solid var(--border-strong);border-radius:14px;
+    padding:0.95rem 1.2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;
   }
-  .ml-lstm{background:#e8e8ff;color:#1a1aff}
-  .ml-drop{background:#fff3f0;color:#cc3300}
-  .ml-dense{background:#e8f5e9;color:#2e7d32}
-  .ml-soft{background:#fff8e1;color:#e65100}
-  .layer-label{font-weight:600;flex:1}
-  .layer-info{font-size:0.72rem;opacity:0.65}
-  .arrow-down{text-align:center;padding:0.25rem;color:var(--muted);font-size:1.1rem}
-  .accuracy-pill{
-    display:inline-block;background:#e8ffe8;color:#1a6b1a;
-    padding:0.5rem 1.2rem;border-radius:100px;
-    font-size:0.85rem;font-weight:600;margin-top:1.75rem;
-  }
-  .accuracy-note{font-size:0.78rem;color:var(--muted);margin-top:0.6rem}
+  .model-layer.highlight{border-color:var(--accent);background:rgba(91,108,255,0.1)}
+  .model-layer.out{border-color:var(--rose);background:rgba(233,69,96,0.1)}
+  .layer-label{font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem}
+  .layer-info{font-size:0.82rem;color:var(--muted);text-align:right}
+  .arrow-down{text-align:center;color:var(--muted-2);font-size:0.9rem;line-height:1}
+  .spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.9rem}
+  .spec-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.2rem}
+  .spec-k{font-size:0.74rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);font-weight:700}
+  .spec-v{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;margin:0.35rem 0}
+  .spec-d{font-size:0.82rem;color:var(--muted);line-height:1.5}
 
-  /* ===== DATASET ===== */
-  .dataset-section{background:white}
-  .dataset-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start;margin-top:3rem}
-  .dataset-steps{display:flex;flex-direction:column;gap:1rem}
-  .ds-step{display:flex;gap:1rem;align-items:flex-start}
-  .ds-num{
-    width:32px;height:32px;border-radius:50%;
-    background:var(--ink);color:white;
-    font-family:'Syne',sans-serif;font-weight:800;font-size:0.8rem;
-    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  /* ===== SENTENCE REFERENCE TABLE ===== */
+  .table-wrap{
+    margin-top:2rem;overflow-x:auto;border:1px solid var(--border);border-radius:16px;background:var(--card);
   }
-  .ds-text h4{font-weight:600;font-size:0.9rem;margin-bottom:0.2rem}
-  .ds-text p{font-size:0.82rem;color:var(--muted);line-height:1.5}
-  .input-shape-box{
-    background:var(--paper);border-radius:16px;padding:2rem;
-    display:flex;flex-direction:column;gap:1.25rem;
-  }
-  .shape-item{background:white;border-radius:12px;padding:1.25rem;border:0.5px solid var(--border)}
-  .shape-label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem}
-  .shape-value{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent)}
-  .shape-desc{font-size:0.78rem;color:var(--muted);margin-top:0.25rem}
+  table{width:100%;border-collapse:collapse;font-size:0.88rem;text-align:left}
+  th,td{padding:0.85rem 1rem;border-bottom:1px solid var(--border)}
+  th{font-family:'Syne',sans-serif;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted)}
+  tr:last-child td{border-bottom:none}
 
-  /* ===== LIMITATIONS & FUTURE ===== */
-  .lf-section{background:#f9f8f5}
-  .lf-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:3rem}
-  .lf-card{border-radius:16px;padding:2rem}
-  .lf-lim{background:#fff3f0;border:0.5px solid #ffd5cc}
-  .lf-fut{background:#f0f4ff;border:0.5px solid #ccd5ff}
-  .lf-card h3{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;margin-bottom:1.25rem}
-  .lf-lim h3{color:#cc2200}
-  .lf-fut h3{color:#0033cc}
-  .lf-item{display:flex;gap:0.75rem;align-items:flex-start;margin-bottom:0.85rem;font-size:0.875rem;color:var(--muted);line-height:1.55}
-  .lf-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
-  .dot-red{background:#ff3d00}
-  .dot-blue{background:#1a1aff}
-
-  /* ===== WHY QUESTIONS (VIVA) ===== */
-  .why-section{background:var(--ink);color:white}
-  .why-section .section-tag{color:#7b7bff}
-  .why-section .section-title{color:white}
-  .why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;margin-top:2.5rem}
-  .why-card{border:0.5px solid rgba(255,255,255,0.1);border-radius:14px;padding:1.5rem}
-  .why-q{font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;color:#a0a0ff;margin-bottom:0.75rem}
-  .why-a{font-size:0.85rem;color:rgba(255,255,255,0.6);line-height:1.65}
-
-  /* ===== TEAM ===== */
-  .team-section{text-align:center}
-  .team-grid{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
-    gap:1.5rem;max-width:900px;margin:2.5rem auto 0;
+  /* ===== TEAM & FOOTER ===== */
+  .team-section{background:var(--bg-elev);border-top:1px solid var(--border)}
+  .author-card{
+    margin-top:2rem;background:var(--card);border:1px solid var(--border-strong);
+    border-radius:22px;padding:2rem;display:flex;align-items:center;justify-content:space-between;
+    gap:2rem;flex-wrap:wrap;
   }
-  .team-card{
-    text-align:center;padding:2rem 1.5rem;
-    background:var(--card);border:0.5px solid var(--border);border-radius:16px;
-    transition:transform 0.2s;
-  }
-  .team-card:hover{transform:translateY(-4px)}
+  .author-left{display:flex;align-items:center;gap:1.35rem;flex-wrap:wrap}
   .avatar{
-    width:64px;height:64px;border-radius:50%;
-    background:var(--ink);color:white;
-    font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;
-    display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;
+    width:68px;height:68px;border-radius:20px;
+    background:linear-gradient(135deg,var(--accent),var(--rose));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:#fff;flex-shrink:0;
   }
-  .team-role{font-size:0.72rem;color:var(--accent);font-weight:500;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.4rem}
-  .team-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem}
-  .team-detail{font-size:0.8rem;color:var(--muted);margin-top:0.3rem}
+  .author-role{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent)}
+  .author-name{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;margin:0.15rem 0}
+  .author-meta{font-size:0.9rem;color:var(--muted)}
+  .author-links{display:flex;gap:0.75rem;flex-wrap:wrap}
 
-  /* ===== CTA ===== */
-  .cta{background:var(--ink);text-align:center;padding:7rem 2rem}
-  .cta h2{
-    font-family:'Syne',sans-serif;font-size:clamp(2rem,5vw,4rem);
-    font-weight:800;color:white;letter-spacing:-0.04em;margin-bottom:1rem;
-  }
-  .cta p{color:rgba(255,255,255,0.45);margin-bottom:2.5rem;font-size:1.05rem;font-weight:300}
-  .cta .btn-primary{background:white;color:var(--ink)}
-
-  /* ===== FOOTER ===== */
   footer{
-    padding:2rem 3rem;border-top:0.5px solid var(--border);
-    display:flex;justify-content:space-between;align-items:center;
-    font-size:0.8rem;color:var(--muted);
+    border-top:1px solid var(--border);padding:2.2rem 2rem;
+    background:var(--bg);color:var(--muted);font-size:0.86rem;
   }
+  .footer-inner{
+    max-width:1140px;margin:0 auto;display:flex;justify-content:space-between;
+    align-items:center;gap:1rem;flex-wrap:wrap;
+  }
+  .footer-links{display:flex;gap:1.25rem;flex-wrap:wrap}
+  .footer-links a{text-decoration:none;color:var(--muted);transition:color 0.2s}
+  .footer-links a:hover{color:var(--ink)}
 
-  /* ===== RESPONSIVE ===== */
-  @media(max-width:900px){
-    nav{padding:1rem 1.5rem}
-    .nav-links{display:none}
-    section{padding:4rem 1.5rem}
-    .stats-bar{grid-template-columns:repeat(2,1fr);gap:0;padding:2rem 1.5rem}
-    .how-header{grid-template-columns:1fr;gap:1.5rem}
-    .flow-grid{grid-template-columns:1fr}
-    .model-grid{grid-template-columns:1fr;gap:2rem}
-    .dataset-grid{grid-template-columns:1fr;gap:2rem}
-    .lf-grid{grid-template-columns:1fr}
-    footer{flex-direction:column;gap:0.5rem;text-align:center;padding:1.5rem}
+  @media (max-width:960px){
+    .studio-grid,.model-grid,.flow-grid{grid-template-columns:1fr}
+    .stats-bar{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:760px){
+    nav{padding:0.9rem 1.25rem}
+    .nav-links{
+      display:none;position:absolute;top:100%;left:0;right:0;
+      flex-direction:column;background:var(--bg-elev);padding:1.25rem;
+      border-bottom:1px solid var(--border);align-items:flex-start;
+    }
+    .nav-links.open{display:flex}
+    .nav-toggle{display:inline-flex}
+    .sign-pad{grid-template-columns:repeat(2,1fr)}
+    .spec-grid{grid-template-columns:1fr}
+    section{padding:4rem 1.25rem}
   }
 </style>
 </head>
 <body>
 
-<!-- ===== NAVBAR ===== -->
 <nav>
-  <a href="#" class="logo">Deaf<span>Connect</span> AI</a>
-  <ul class="nav-links">
+  <a href="#top" class="logo">Deaf<span>Connect</span> AI</a>
+  <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle menu">Menu</button>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#studio">Interactive Studio</a></li>
     <li><a href="#how">How It Works</a></li>
-    <li><a href="#services">Services</a></li>
-    <li><a href="#tech">Technology</a></li>
-    <li><a href="#model">Model</a></li>
-    <li><a href="#team">Team</a></li>
+    <li><a href="#model">5-Layer DNN</a></li>
+    <li><a href="#signs" id="navSignsLink">16-Sign Guide</a></li>
+    <li><a href="#team">Engineer</a></li>
   </ul>
-  <a href="#" class="nav-cta">Launch App</a>
+  <div class="nav-actions">
+    <a href="#studio" class="nav-cta">Launch Studio</a>
+  </div>
 </nav>
 
-<!-- ===== HERO ===== -->
-<div class="hero">
-  <div class="shape shape1"></div>
-  <div class="shape shape2"></div>
-  <div class="shape shape3"></div>
-
+<header class="hero">
   <div class="hero-badge">
     <span class="badge-dot"></span>
-    AI-powered communication system — Final Year Project
+    MediaPipe 126-D Landmarks &middot; 5-Layer Dense Neural Network &middot; Bidirectional Audio
   </div>
-
   <h1>
-    Breaking the <span class="strike">barrier</span><br>
-    of <em>silence</em>
+    Breaking the <span class="strike">silence</span><br>
+    with <em>real-time AI</em>
   </h1>
-
   <p>
-    Deaf Connect AI bridges communication between deaf/mute individuals
-    and hearing speakers using real-time sign language recognition,
-    voice synthesis, and speech-to-text technology.
+    Deaf Connect AI translates two-handed sign gestures into structured English sentences and natural speech, while converting spoken words into live high-contrast captions.
   </p>
-
   <div class="hero-btns">
-    <a href="#" class="btn-primary">Try the Demo</a>
-    <a href="#how" class="btn-secondary">See How It Works</a>
+    <a href="#studio" class="btn-primary">Open Interactive Studio</a>
+    <a href="https://github.com/AhmedAI-Engineer/Deaf-Connect" target="_blank" rel="noopener noreferrer" class="btn-secondary">Deaf-Connect Repo</a>
+    <a href="https://github.com/AhmedAI-Engineer/Deaf-Connect-AI-FastAPI" target="_blank" rel="noopener noreferrer" class="btn-secondary">FastAPI Backend</a>
   </div>
-</div>
+</header>
 
-<!-- ===== STATS BAR ===== -->
 <div class="stats-bar">
   <div>
-    <div class="stat-num">21</div>
-    <div class="stat-label">Hand Landmarks</div>
+    <div class="stat-num">126<span>-D</span></div>
+    <div class="stat-label">2 Hands &times; 21 Keypoints &times; (x, y, z)</div>
   </div>
   <div>
-    <div class="stat-num">63</div>
-    <div class="stat-label">Features per Frame</div>
+    <div class="stat-num">5<span>-Layer</span></div>
+    <div class="stat-label">DNN: 512 &rarr; 256 &rarr; 128 &rarr; 64 &rarr; 16</div>
   </div>
   <div>
-    <div class="stat-num">~95%</div>
-    <div class="stat-label">Training Accuracy</div>
+    <div class="stat-num">16</div>
+    <div class="stat-label">Trained Sign Classes &amp; 10 Templates</div>
   </div>
   <div>
-    <div class="stat-num">Real-time</div>
-    <div class="stat-label">Processing Speed</div>
+    <div class="stat-num">6 <span>Frames</span></div>
+    <div class="stat-label">Stability Lock &middot; 1.5s Cooldown</div>
   </div>
 </div>
 
-<!-- ===== HOW IT WORKS ===== -->
-<section class="how" id="how">
+<!-- ===== INTERACTIVE STUDIO ===== -->
+<section class="studio-section" id="studio">
   <div class="container">
-    <div class="how-header">
-      <div>
-        <div class="section-tag">System Workflow</div>
-        <div class="section-title">Two-way communication in real time</div>
+    <div class="section-tag">Live Browser Studio</div>
+    <div class="section-title">Test the full Deaf Connect AI pipeline right here</div>
+    <p class="section-sub">
+      Run live MediaPipe 2-hand landmark tracking in your browser, simulate the 3-word stability buffer and sentence synthesizer offline, transcribe speech to large captions, or practice all 16 signs.
+    </p>
+
+    <div class="conn-bar">
+      <div class="conn-left">
+        <span class="conn-label">FastAPI Backend</span>
+        <input id="apiUrlInput" class="conn-input" type="url" value="https://deaf-connect-api.onrender.com" aria-label="FastAPI backend URL">
       </div>
-      <p class="section-sub">
-        Our system supports both Sign-to-Voice and Voice-to-Text flows,
-        enabling seamless two-way conversation between deaf and hearing individuals
-        without any special training required.
-      </p>
+      <div class="conn-btns">
+        <button type="button" class="btn-sm" id="btnLocalhost">Use localhost:8000</button>
+        <button type="button" class="btn-sm primary" id="btnCheckHealth">Check /health</button>
+        <span class="status-pill offline" id="backendStatusPill">
+          <span class="status-dot"></span>
+          <span id="backendStatusText">Checking /health...</span>
+        </span>
+      </div>
     </div>
+
+    <div class="studio-tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="tabSign" role="tab" aria-selected="true">1. Sign &rarr; Sentence &rarr; Speech</button>
+      <button type="button" class="tab-btn" data-tab="tabVoice" role="tab" aria-selected="false">2. Voice &rarr; Text Captions</button>
+      <button type="button" class="tab-btn" data-tab="tabGuide" role="tab" aria-selected="false" id="tabGuideBtn">3. 16-Sign Guide</button>
+    </div>
+
+    <!-- TAB 1: SIGN -> SENTENCE -> SPEECH -->
+    <div class="tab-panel active" id="tabSign">
+      <div class="studio-grid">
+        <div class="panel-card">
+          <h3>
+            <span>Live Webcam &amp; MediaPipe 126-D Tracker</span>
+            <span class="status-pill" id="camStatePill">Camera Idle</span>
+          </h3>
+          <p class="panel-sub">
+            Config: <code>max_num_hands=2</code>, <code>min_detection_confidence=0.70</code>, <code>min_tracking_confidence=0.60</code>, <code>WARMUP_F=20</code>, <code>STABILITY=6</code>, <code>CONF&ge;0.72</code>, <code>COOLDOWN=1.5s</code>.
+          </p>
+          <div class="cam-wrap">
+            <video id="webcamVideo" playsinline muted></video>
+            <canvas id="webcamCanvas" width="640" height="480"></canvas>
+            <div class="cam-overlay-msg" id="camOverlay">
+              <strong>Ready for 2-Hand Landmark Tracking</strong>
+              <span>Click "Start Webcam" to extract 126-D Right+Left hand vectors via MediaPipe Hands and stream predictions to FastAPI <code>POST /predict</code>.</span>
+            </div>
+          </div>
+          <div class="cam-hud">
+            <div class="hud-metric">
+              <div class="hud-k">Detected Sign</div>
+              <div class="hud-v" id="hudSign">&mdash;</div>
+            </div>
+            <div class="hud-metric">
+              <div class="hud-k">Confidence / Hands</div>
+              <div class="hud-v" id="hudConf">0% &middot; 0 hands</div>
+            </div>
+            <div class="hud-metric">
+              <div class="hud-k">Stability Lock</div>
+              <div class="hud-v" id="hudLock">0 / 6</div>
+            </div>
+          </div>
+          <div class="progress-track" aria-label="Stability lock progress">
+            <div class="progress-fill" id="lockProgressBar"></div>
+          </div>
+          <div class="cam-controls">
+            <button type="button" class="btn-sm primary" id="btnStartCam">Start Webcam</button>
+            <button type="button" class="btn-sm rose" id="btnStopCam" disabled>Stop Webcam</button>
+            <button type="button" class="btn-sm" id="btnSimLock">Simulate 6-Frame Lock</button>
+          </div>
+          <div class="notice-box" id="camFallbackNotice">
+            When FastAPI is online, live 126-D vectors are classified via <code>POST /predict</code>. When offline, MediaPipe still extracts and renders all 21 landmarks per hand locally while the 16-Sign Pipeline Simulator lets you test every sign, sentence template, and speech output offline.
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>
+            <span>16-Sign Pipeline &amp; Sentence Simulator</span>
+            <span class="status-pill" id="bufferCountPill">0 / 3 words</span>
+          </h3>
+          <p class="panel-sub">
+            Feeds the exact <code>MAX_W = 3</code> word buffer, evaluates <code>_SENT_MAP</code> &amp; <code>build_sentence()</code>, and speaks via FastAPI <code>/speak</code> or browser TTS.
+          </p>
+
+          <div class="buffer-box" id="wordBufferBox">
+            <span style="color:var(--muted-2);font-size:0.86rem">Click signs below or choose a phrase preset to fill the 3-word buffer...</span>
+          </div>
+
+          <div class="sentence-box">
+            <div class="sentence-label">Synthesized Sentence Output</div>
+            <div class="sentence-text" id="sentenceOutput">Waiting for signs...</div>
+          </div>
+
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem">
+            <button type="button" class="btn-sm primary" id="btnBuildSentence">Build Sentence</button>
+            <button type="button" class="btn-sm rose" id="btnSpeakSentence">Speak Output</button>
+            <button type="button" class="btn-sm" id="btnClearBuffer">Clear</button>
+          </div>
+
+          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted)">Tap any of the 16 exact signs</div>
+          <div class="sign-pad" id="signPad"></div>
+
+          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-top:1.1rem">10 Curated Phrase Presets (_SENT_MAP)</div>
+          <div class="preset-list" id="presetList"></div>
+
+          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-top:1rem">Recent Sentences</div>
+          <div class="history-list" id="sentenceHistory">
+            <div class="history-item"><span>No sentences synthesized yet.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: VOICE -> TEXT -->
+    <div class="tab-panel" id="tabVoice">
+      <div class="studio-grid">
+        <div class="panel-card">
+          <h3>
+            <span>Live Microphone Transcription (Web Speech API)</span>
+            <span class="status-pill" id="voiceStatePill">Mic Ready</span>
+          </h3>
+          <p class="panel-sub">
+            Hearing person speaks into the microphone &rarr; large, high-contrast captions appear instantly for deaf/hard-of-hearing users, with optional spoken confirmation.
+          </p>
+          <div class="caption-display empty" id="voiceCaptionBox">
+            Live recognized speech will appear here in large text...
+          </div>
+          <div class="cam-controls" style="margin-top:1rem">
+            <button type="button" class="btn-sm primary" id="btnStartVoice">Start Listening</button>
+            <button type="button" class="btn-sm rose" id="btnStopVoice" disabled>Stop Listening</button>
+            <button type="button" class="btn-sm" id="btnSpeakCaption">Speak Caption Aloud</button>
+            <button type="button" class="btn-sm" id="btnClearVoice">Clear</button>
+          </div>
+          <div class="notice-box" id="voiceSupportNotice">
+            Uses browser-native <code>SpeechRecognition</code> / <code>webkitSpeechRecognition</code> for zero-latency live captions, or upload a 16 kHz PCM WAV file to FastAPI <code>POST /transcribe</code>.
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>
+            <span>WAV Upload &rarr; FastAPI /transcribe &amp; Log</span>
+          </h3>
+          <p class="panel-sub">
+            Matches <code>app_final.py</code> 16 kHz <code>SpeechRecognition</code> pipeline via FastAPI <code>POST /transcribe</code> (base64 WAV/AIFF/FLAC).
+          </p>
+          <div style="display:flex;gap:0.65rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
+            <label class="file-upload-label" for="wavUploadInput">
+              Upload WAV/AIFF/FLAC
+              <input type="file" id="wavUploadInput" accept=".wav,.aiff,.flac,audio/wav,audio/x-wav,audio/flac" style="display:none">
+            </label>
+            <span id="wavUploadStatus" style="font-size:0.82rem;color:var(--muted)">No audio file uploaded.</span>
+          </div>
+          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted)">Conversation Log</div>
+          <div class="history-list" id="voiceHistoryList" style="max-height:240px">
+            <div class="history-item"><span>No transcripts recorded yet.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: 16-SIGN GUIDE -->
+    <div class="tab-panel" id="tabGuide">
+      <div class="panel-card" id="signs">
+        <div class="guide-toolbar">
+          <div>
+            <h3>Complete 16-Sign Vocabulary Guide (SIGN_GUIDE)</h3>
+            <p class="panel-sub" style="margin-bottom:0">Exact sign instructions from <code>app_final.py</code>. Click "Test &amp; Speak" on any card to hear it and push it into the studio simulator.</p>
+          </div>
+          <input type="search" id="guideSearchInput" class="guide-search" placeholder="Search signs (e.g. help, mother, breathe)..." aria-label="Search 16 signs">
+        </div>
+        <div class="guide-grid" id="guideGrid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section id="how">
+  <div class="container">
+    <div class="section-tag">Bidirectional Pipeline</div>
+    <div class="section-title">How Deaf Connect AI bridges both sides</div>
+    <p class="section-sub">
+      Built directly around <code>app_final.py</code>, <code>train_model.py</code>, and <code>Deaf-Connect-AI-FastAPI/main.py</code> for reliable real-time communication.
+    </p>
     <div class="flow-grid">
       <div class="flow-card">
-        <h3>
-          <span class="flow-icon icon-blue">👋</span>
-          Sign Language → Voice
-        </h3>
+        <h3><span class="flow-icon icon-blue">&#129311;</span> Sign &rarr; Sentence &rarr; Speech</h3>
         <ul class="step-list">
-          <li><span class="step-num">1</span>Camera captures real-time video feed from the user</li>
-          <li><span class="step-num">2</span>MediaPipe detects 21 hand landmarks per frame</li>
-          <li><span class="step-num">3</span>Landmarks converted to 63 feature vectors (21 × x,y,z)</li>
-          <li><span class="step-num">4</span>Sequence of 20 frames passed to LSTM model as (1, 20, 63)</li>
-          <li><span class="step-num">5</span>Model predicts the sign gesture class with probabilities</li>
-          <li><span class="step-num">6</span>Prediction converted to text and spoken via pyttsx3</li>
+          <li><span class="step-num">1</span>MediaPipe Hands tracks up to <code>max_num_hands=2</code> with <code>min_detection_confidence=0.70</code> and <code>min_tracking_confidence=0.60</code>, skipping the first <code>WARMUP_F=20</code> frames.</li>
+          <li><span class="step-num">2</span>Each frame extracts a <strong>126-D feature vector</strong>: 63 floats for Right hand (21 &times; <code>x, y, z</code>) concatenated with 63 floats for Left hand (zero-padded when one hand is shown).</li>
+          <li><span class="step-num">3</span>The 5-layer Dense Neural Network classifies the gesture across 16 signs, locking a word only after <code>STABILITY=6</code> consecutive frames at <code>CONF &ge; 0.72</code> and <code>COOLDOWN=1.5s</code>.</li>
+          <li><span class="step-num">4</span>Once <code>MAX_W=3</code> words are collected, <code>build_sentence()</code> maps exact templates or grammar rules (<code>who/what/can</code> &rarr; <code>?</code>) and speaks via <code>pyttsx3</code> (148 WPM) or Web Speech API.</li>
         </ul>
       </div>
       <div class="flow-card">
-        <h3>
-          <span class="flow-icon icon-red">🎙️</span>
-          Voice → Text
-        </h3>
+        <h3><span class="flow-icon icon-red">&#127908;</span> Voice &rarr; Text Communication</h3>
         <ul class="step-list">
-          <li><span class="step-num">1</span>Microphone captures live speech audio input</li>
-          <li><span class="step-num">2</span>SpeechRecognition library processes the audio stream</li>
-          <li><span class="step-num">3</span>Speech is accurately transcribed into readable text</li>
-          <li><span class="step-num">4</span>Text is displayed clearly on screen for the deaf user</li>
-          <li><span class="step-num">5</span>Optional text-to-speech replay available for confirmation</li>
+          <li><span class="step-num">1</span>Hearing user speaks naturally into the browser microphone (Web Speech API) or local <code>16 kHz</code> recorder (<code>sounddevice</code> + <code>scipy.io.wavfile</code>).</li>
+          <li><span class="step-num">2</span>Audio is transcribed in real time via browser <code>SpeechRecognition</code> or FastAPI <code>POST /transcribe</code> backed by <code>SpeechRecognition</code>.</li>
+          <li><span class="step-num">3</span>Recognized words appear in a large, high-contrast caption display designed for immediate legibility by deaf/hard-of-hearing users.</li>
+          <li><span class="step-num">4</span>Optional audio confirmation reads back the recognized phrase and logs it to the conversation transcript.</li>
         </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===== SERVICES ===== -->
-<section id="services">
-  <div class="container">
-    <div class="section-tag">What We Offer</div>
-    <div class="section-title">Core services</div>
-    <p class="section-sub">Everything needed for inclusive, real-time communication powered by deep learning.</p>
-    <div class="services-grid">
-      <div class="service-card">
-        <div class="svc-icon">📹</div>
-        <h3>Real-time Sign Detection</h3>
-        <p>Live camera feed with instant gesture recognition powered by MediaPipe landmark tracking and LSTM neural networks.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">🔊</div>
-        <h3>Sign to Voice Conversion</h3>
-        <p>Detected signs are instantly converted to natural spoken language using offline TTS — no internet connection required.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">📝</div>
-        <h3>Voice to Text Conversion</h3>
-        <p>Spoken language is transcribed to visible text in real time, making conversations fully accessible for deaf users.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">🤖</div>
-        <h3>AI Gesture Recognition</h3>
-        <p>LSTM model trained on custom gesture sequences captures temporal patterns in sign language beyond what static models can achieve.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">📡</div>
-        <h3>Offline Voice Support</h3>
-        <p>pyttsx3 enables text-to-speech without internet, ensuring uninterrupted communication in any environment.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">🖥️</div>
-        <h3>Interactive Web Interface</h3>
-        <p>Built with Streamlit for a clean, responsive, and easy-to-use interface accessible by anyone without technical knowledge.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">🗃️</div>
-        <h3>Custom Dataset Training</h3>
-        <p>Trained on a custom-built video dataset for improved accuracy and real-world performance on diverse hand shapes.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">♿</div>
-        <h3>Assistive Technology</h3>
-        <p>Designed specifically to empower differently-abled individuals with a fully inclusive communication bridge.</p>
-      </div>
-      <div class="service-card">
-        <div class="svc-icon">🚀</div>
-        <h3>Scalable AI Solution</h3>
-        <p>Architecture is designed to scale — easily expandable to support more gestures, full sentences, and mobile deployment.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===== TECH STACK ===== -->
-<section class="tech" id="tech">
-  <div class="container">
-    <div class="section-tag">Tech Stack</div>
-    <div class="section-title">Built with powerful technologies</div>
-    <div class="tech-grid">
-      <div class="tech-card">
-        <div class="tech-badge">UI Framework</div>
-        <div class="tech-name">Streamlit</div>
-        <div class="tech-desc">Fast, interactive web app interface with real-time feedback and minimal setup required</div>
-      </div>
-      <div class="tech-card">
-        <div class="tech-badge">Computer Vision</div>
-        <div class="tech-name">OpenCV (cv2)</div>
-        <div class="tech-desc">Real-time webcam capture and video frame preprocessing for gesture analysis</div>
-      </div>
-      <div class="tech-card">
-        <div class="tech-badge">Hand Tracking</div>
-        <div class="tech-name">MediaPipe</div>
-        <div class="tech-desc">21-point hand landmark detection with x, y, z coordinates at minimal compute cost</div>
-      </div>
-      <div class="tech-card">
-        <div class="tech-badge">Deep Learning</div>
-        <div class="tech-name">TensorFlow / Keras</div>
-        <div class="tech-desc">Model training and inference pipeline for sequence-based gesture classification</div>
-      </div>
-      <div class="tech-card">
-        <div class="tech-badge">Core Model</div>
-        <div class="tech-name">LSTM Network</div>
-        <div class="tech-desc">Temporal sequence learning designed to capture time-based dependencies in sign language</div>
-      </div>
-      <div class="tech-card">
-        <div class="tech-badge">Text-to-Speech</div>
-        <div class="tech-name">pyttsx3</div>
-        <div class="tech-desc">Offline voice synthesis converting predicted text into spoken output without internet</div>
-      </div>
-      <div class="tech-card">
-        <div class="tech-badge">Speech-to-Text</div>
-        <div class="tech-name">SpeechRecognition</div>
-        <div class="tech-desc">Converts live spoken audio into readable text for display to deaf users</div>
-      </div>
-      <div class="tech-card">
-        <div class="tech-badge">Data Handling</div>
-        <div class="tech-name">NumPy</div>
-        <div class="tech-desc">Efficient numerical array operations for converting landmarks into model-ready feature vectors</div>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ===== MODEL ARCHITECTURE ===== -->
-<section id="model">
+<section class="model-section" id="model">
   <div class="container">
+    <div class="section-tag">Model Architecture &amp; Training</div>
+    <div class="section-title">5-Layer Dense Neural Network on 126 Hand Landmarks</div>
+    <p class="section-sub">
+      Trained in <code>train_model.py</code> on tabular 2-hand MediaPipe landmark vectors rather than raw pixels or LSTM sequences, enabling sub-millisecond inference on CPU and edge devices.
+    </p>
+
     <div class="model-grid">
-      <div>
-        <div class="section-tag">Deep Learning</div>
-        <div class="section-title">LSTM model architecture</div>
-        <p class="section-sub">
-          Sign language is sequential data — LSTM captures temporal dependencies
-          across frames that CNN alone cannot, making it ideal for recognizing
-          gestures that evolve over time.
-        </p>
-        <br>
-        <p class="section-sub">
-          <strong>Why not CNN only?</strong> CNN works for static images.
-          Sign language requires understanding the sequence of movements,
-          which is exactly what LSTM is designed to handle.
-        </p>
-        <div class="accuracy-pill">Training Accuracy: ~90–95%</div>
-        <p class="accuracy-note">Real-time accuracy varies with lighting and hand positioning</p>
-      </div>
-      <div class="model-visual">
-        <div class="model-input-label">Input Shape: (1, 20, 63)</div>
-        <div class="model-layer ml-lstm">
-          <span class="layer-label">LSTM Layer 1</span>
-          <span class="layer-info">sequence learning</span>
+      <div class="layer-stack">
+        <div class="model-layer highlight">
+          <span class="layer-label">Input Vector (126-D)</span>
+          <span class="layer-info">Right (63) + Left (63) = 2 &times; 21 keypoints &times; (x, y, z)</span>
         </div>
-        <div class="arrow-down">↓</div>
-        <div class="model-layer ml-drop">
-          <span class="layer-label">Dropout</span>
-          <span class="layer-info">regularization</span>
+        <div class="arrow-down">&darr;</div>
+        <div class="model-layer">
+          <span class="layer-label">Dense(512, ReLU)</span>
+          <span class="layer-info">BatchNormalization + Dropout(0.4)</span>
         </div>
-        <div class="arrow-down">↓</div>
-        <div class="model-layer ml-lstm">
-          <span class="layer-label">LSTM Layer 2</span>
-          <span class="layer-info">deeper context</span>
+        <div class="arrow-down">&darr;</div>
+        <div class="model-layer">
+          <span class="layer-label">Dense(256, ReLU)</span>
+          <span class="layer-info">BatchNormalization + Dropout(0.35)</span>
         </div>
-        <div class="arrow-down">↓</div>
-        <div class="model-layer ml-drop">
-          <span class="layer-label">Dropout</span>
-          <span class="layer-info">prevent overfitting</span>
+        <div class="arrow-down">&darr;</div>
+        <div class="model-layer">
+          <span class="layer-label">Dense(128, ReLU)</span>
+          <span class="layer-info">BatchNormalization + Dropout(0.3)</span>
         </div>
-        <div class="arrow-down">↓</div>
-        <div class="model-layer ml-dense">
-          <span class="layer-label">Dense Layer</span>
-          <span class="layer-info">feature compression</span>
+        <div class="arrow-down">&darr;</div>
+        <div class="model-layer">
+          <span class="layer-label">Dense(64, ReLU)</span>
+          <span class="layer-info">Dropout(0.2)</span>
         </div>
-        <div class="arrow-down">↓</div>
-        <div class="model-layer ml-soft">
-          <span class="layer-label">Softmax Output</span>
-          <span class="layer-info">class probabilities</span>
+        <div class="arrow-down">&darr;</div>
+        <div class="model-layer out">
+          <span class="layer-label">Dense(16, Softmax)</span>
+          <span class="layer-info">16 sign class probabilities</span>
         </div>
       </div>
+
+      <div class="spec-grid">
+        <div class="spec-card">
+          <div class="spec-k">Leakage-Free Split</div>
+          <div class="spec-v">85% / 15%</div>
+          <div class="spec-d">Stratified <code>train_test_split</code> before any resampling or augmentation so test samples remain unseen.</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-k">Augmentation</div>
+          <div class="spec-v">6&times; Noise</div>
+          <div class="spec-d">Minority upsampling + 6&times; Gaussian jitter (<code>&sigma;=0.005</code>) applied strictly to training rows.</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-k">Optimizer</div>
+          <div class="spec-v">Adam 1e-3</div>
+          <div class="spec-d"><code>categorical_crossentropy</code> with <code>EarlyStopping(patience=20)</code> &amp; <code>ReduceLROnPlateau</code>.</div>
+        </div>
+        <div class="spec-card">
+          <div class="spec-k">Temporal Filter</div>
+          <div class="spec-v">6 Frames</div>
+          <div class="spec-d"><code>WARMUP_F=20</code>, <code>STABILITY=6</code> consecutive frames, <code>CONF&ge;0.72</code>, <code>COOLDOWN=1.5s</code>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Category</th>
+            <th>3-Sign Sequence (<code>MAX_W = 3</code>)</th>
+            <th>Exact <code>_SENT_MAP</code> Output</th>
+          </tr>
+        </thead>
+        <tbody id="sentenceTableBody"></tbody>
+      </table>
     </div>
   </div>
 </section>
 
-<!-- ===== DATASET ===== -->
-<section class="dataset-section" id="dataset">
-  <div class="container">
-    <div class="section-tag">Custom Dataset</div>
-    <div class="section-title">How we built the training data</div>
-    <div class="dataset-grid">
-      <div class="dataset-steps">
-        <div class="ds-step">
-          <div class="ds-num">1</div>
-          <div class="ds-text">
-            <h4>Record videos</h4>
-            <p>Recorded multiple video clips for each sign language gesture under different conditions</p>
-          </div>
-        </div>
-        <div class="ds-step">
-          <div class="ds-num">2</div>
-          <div class="ds-text">
-            <h4>Extract frames</h4>
-            <p>Extracted individual frames from each recorded video for processing</p>
-          </div>
-        </div>
-        <div class="ds-step">
-          <div class="ds-num">3</div>
-          <div class="ds-text">
-            <h4>Detect landmarks</h4>
-            <p>Used MediaPipe to extract 21 hand landmarks (x, y, z) from each frame</p>
-          </div>
-        </div>
-        <div class="ds-step">
-          <div class="ds-num">4</div>
-          <div class="ds-text">
-            <h4>Build feature vectors</h4>
-            <p>Each frame produces 63 features (21 landmarks × 3 coordinates)</p>
-          </div>
-        </div>
-        <div class="ds-step">
-          <div class="ds-num">5</div>
-          <div class="ds-text">
-            <h4>Create sequences</h4>
-            <p>Grouped 20 consecutive frames into one sequence representing a single gesture</p>
-          </div>
-        </div>
-        <div class="ds-step">
-          <div class="ds-num">6</div>
-          <div class="ds-text">
-            <h4>Label and train</h4>
-            <p>Each sequence labeled with its gesture class and used to train the LSTM model</p>
-          </div>
-        </div>
-      </div>
-      <div class="input-shape-box">
-        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:0.5rem">Dataset Shape Summary</div>
-        <div class="shape-item">
-          <div class="shape-label">Features per Frame</div>
-          <div class="shape-value">63</div>
-          <div class="shape-desc">21 landmarks × 3 (x, y, z coordinates)</div>
-        </div>
-        <div class="shape-item">
-          <div class="shape-label">Frames per Sequence</div>
-          <div class="shape-value">20</div>
-          <div class="shape-desc">Temporal window capturing full gesture motion</div>
-        </div>
-        <div class="shape-item">
-          <div class="shape-label">Dataset Input Shape</div>
-          <div class="shape-value">(20, 63)</div>
-          <div class="shape-desc">Per training sample shape</div>
-        </div>
-        <div class="shape-item">
-          <div class="shape-label">Model Input Shape</div>
-          <div class="shape-value">(1, 20, 63)</div>
-          <div class="shape-desc">Batch size 1 for real-time inference</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===== LIMITATIONS & FUTURE ===== -->
-<section class="lf-section" id="future">
-  <div class="container">
-    <div class="section-tag">Honest Assessment</div>
-    <div class="section-title">Limitations & future roadmap</div>
-    <div class="lf-grid">
-      <div class="lf-card lf-lim">
-        <h3>Current limitations</h3>
-        <div class="lf-item"><span class="lf-dot dot-red"></span>Predicts single words, not full sentences or continuous signing</div>
-        <div class="lf-item"><span class="lf-dot dot-red"></span>Trained on isolated gestures, not connected sign language sequences</div>
-        <div class="lf-item"><span class="lf-dot dot-red"></span>Accuracy drops in low-light or complex background conditions</div>
-        <div class="lf-item"><span class="lf-dot dot-red"></span>Current vocabulary limited to the custom dataset size</div>
-        <div class="lf-item"><span class="lf-dot dot-red"></span>Requires stable camera positioning for best results</div>
-      </div>
-      <div class="lf-card lf-fut">
-        <h3>Future improvements</h3>
-        <div class="lf-item"><span class="lf-dot dot-blue"></span>Sentence-level prediction using NLP integration post-gesture recognition</div>
-        <div class="lf-item"><span class="lf-dot dot-blue"></span>Transformer-based models (like BERT) for richer language understanding</div>
-        <div class="lf-item"><span class="lf-dot dot-blue"></span>Larger and more diverse training dataset across multiple signers</div>
-        <div class="lf-item"><span class="lf-dot dot-blue"></span>Mobile app deployment (Android/iOS) for portable use anywhere</div>
-        <div class="lf-item"><span class="lf-dot dot-blue"></span>Continuous real-time sign language detection without pauses</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===== WHY QUESTIONS ===== -->
-<section class="why-section">
-  <div class="container">
-    <div class="section-tag">Viva Preparation</div>
-    <div class="section-title">Key technical decisions</div>
-    <div class="why-grid">
-      <div class="why-card">
-        <div class="why-q">Why LSTM?</div>
-        <div class="why-a">Sign language is sequential data. LSTM is designed to capture temporal dependencies across frames — something CNN cannot do alone. Each gesture spans multiple frames, making sequence modeling essential.</div>
-      </div>
-      <div class="why-card">
-        <div class="why-q">Why MediaPipe?</div>
-        <div class="why-a">MediaPipe provides efficient and accurate real-time hand tracking with minimal computational cost. It extracts 21 precise landmarks with x, y, z coordinates directly from camera frames.</div>
-      </div>
-      <div class="why-card">
-        <div class="why-q">Why not CNN only?</div>
-        <div class="why-a">CNN excels at recognizing static images. But sign language requires understanding movement patterns over time. LSTM processes sequences of frames, capturing the temporal flow that defines each gesture.</div>
-      </div>
-      <div class="why-card">
-        <div class="why-q">Why custom dataset?</div>
-        <div class="why-a">Public sign language datasets are often recorded in controlled studio environments. A custom dataset allows us to train for real-world conditions and the specific vocabulary our system needs to recognize.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===== TEAM ===== -->
+<!-- ===== TEAM / ENGINEER ===== -->
 <section class="team-section" id="team">
-  <div class="section-tag">Our Team</div>
-  <div class="section-title" style="margin:0 auto 0.5rem;text-align:center">The people behind the project</div>
-  <div class="team-grid">
-    <div class="team-card">
-      <div class="avatar">AI</div>
-      <div class="team-role">AI Engineer</div>
-      <div class="team-name">Your Name</div>
-      <div class="team-detail">Model Development & Training</div>
-    </div>
-    <div class="team-card">
-      <div class="avatar">FE</div>
-      <div class="team-role">Frontend Developer</div>
-      <div class="team-name">Your Name</div>
-      <div class="team-detail">UI / UX Design & Web</div>
-    </div>
-    <div class="team-card">
-      <div class="avatar">BE</div>
-      <div class="team-role">Backend Developer</div>
-      <div class="team-name">Your Name</div>
-      <div class="team-detail">Integration & API Layer</div>
+  <div class="container">
+    <div class="section-tag">Project Author</div>
+    <div class="section-title">Engineered for accessible real-time communication</div>
+    <div class="author-card">
+      <div class="author-left">
+        <div class="avatar">AA</div>
+        <div>
+          <div class="author-role">AI/ML &amp; Full-Stack Engineer</div>
+          <div class="author-name">Ahmed Awan</div>
+          <div class="author-meta">BBIT (AI), UET Lahore &middot; FYP Grade A &middot; MediaPipe, TensorFlow/Keras, FastAPI &amp; Web Speech</div>
+        </div>
+      </div>
+      <div class="author-links">
+        <a href="https://github.com/AhmedAI-Engineer" target="_blank" rel="noopener noreferrer" class="btn-secondary">GitHub Profile</a>
+        <a href="https://www.linkedin.com/in/ahmedawan08" target="_blank" rel="noopener noreferrer" class="btn-primary">LinkedIn</a>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ===== CTA ===== -->
-<section class="cta">
-  <h2>Communication for everyone.</h2>
-  <p>AI-powered. Inclusive by design. Built for the deaf and mute community.</p>
-  <a href="#" class="btn-primary">Launch Deaf Connect AI</a>
-</section>
-
-<!-- ===== FOOTER ===== -->
 <footer>
-  <a href="#" class="logo" style="text-decoration:none;font-size:0.9rem">Deaf<span style="color:var(--accent)">Connect</span> AI</a>
-  <div>Breaking communication barriers with artificial intelligence.</div>
-  <div>Final Year Project — 2025</div>
+  <div class="footer-inner">
+    <a href="#top" class="logo" style="font-size:1rem">Deaf<span>Connect</span> AI</a>
+    <div class="footer-links">
+      <a href="https://github.com/AhmedAI-Engineer/Deaf-Connect" target="_blank" rel="noopener noreferrer">Deaf-Connect</a>
+      <a href="https://github.com/AhmedAI-Engineer/Deaf-Connect-AI-FastAPI" target="_blank" rel="noopener noreferrer">Deaf-Connect-AI-FastAPI</a>
+      <a href="https://github.com/AhmedAI-Engineer/Deaf-Connect-AI-Website" target="_blank" rel="noopener noreferrer">Website Repo</a>
+    </div>
+    <div>&copy; 2026 Ahmed Awan &middot; Deaf Connect AI</div>
+  </div>
 </footer>
 
+<script>
+(function () {
+  var LABELS = [
+    "accident", "breathe", "can", "drink",
+    "family", "go", "help", "lonely",
+    "mother", "now", "store", "support",
+    "we", "what", "who", "wrong"
+  ];
+
+  var SIGN_GUIDE = {
+    accident: { emoji: "🚗", desc: "Make two fists facing each other, then knock them together once firmly." },
+    breathe:  { emoji: "🫁", desc: "Place open hand on chest, move it in and out slowly — like breathing." },
+    can:      { emoji: "✊", desc: "Both hands in fists, move them downward firmly at the same time." },
+    drink:    { emoji: "🥤", desc: "Curve hand like holding a cup, tilt it up toward your mouth." },
+    family:   { emoji: "👨‍👩‍👧", desc: "Both hands make 'F' shape, touch thumbs together then circle outward." },
+    go:       { emoji: "👉", desc: "Both index fingers point forward, then bend away from body." },
+    help:     { emoji: "🤝", desc: "Place one fist on a flat palm, then lift both hands upward together." },
+    lonely:   { emoji: "😔", desc: "One index finger circles slowly in front of your face." },
+    mother:   { emoji: "👩", desc: "Spread five fingers, touch thumb to chin." },
+    now:      { emoji: "⬇️", desc: "Both bent hands face upward, then drop them down quickly." },
+    store:    { emoji: "🏪", desc: "Both flat hands face down, swing them forward twice." },
+    support:  { emoji: "🫂", desc: "One fist under the other, push the bottom hand upward." },
+    we:       { emoji: "👥", desc: "Index finger touches your right shoulder then your left shoulder." },
+    what:     { emoji: "❓", desc: "Flat hand faces up, shake it side to side slightly." },
+    who:      { emoji: "🫦", desc: "Index finger draws a circle in front of your lips." },
+    wrong:    { emoji: "❌", desc: "Middle finger taps chin once." }
+  };
+
+  var SENT_LIST = [
+    { id: 1,  signs: ["accident", "now", "help"],  sentence: "There is an accident, help now!",   category: "Emergency" },
+    { id: 2,  signs: ["breathe", "help", "now"],   sentence: "I can't breathe, help me now!",     category: "Emergency" },
+    { id: 3,  signs: ["can", "help", "now"],       sentence: "Can someone help me now?",           category: "Emergency" },
+    { id: 4,  signs: ["we", "drink", "now"],       sentence: "We want to drink now.",              category: "Daily" },
+    { id: 5,  signs: ["go", "store", "now"],       sentence: "Let's go to the store now.",         category: "Daily" },
+    { id: 6,  signs: ["mother", "help", "now"],    sentence: "Mother, please help me now.",        category: "Family" },
+    { id: 7,  signs: ["family", "support", "now"], sentence: "I need my family's support now.",   category: "Family" },
+    { id: 8,  signs: ["lonely", "help", "now"],    sentence: "I feel lonely, please help me.",    category: "Feelings" },
+    { id: 9,  signs: ["who", "can", "help"],       sentence: "Who can help me?",                   category: "Question" },
+    { id: 10, signs: ["what", "wrong", "now"],     sentence: "What is wrong right now?",           category: "Question" }
+  ];
+
+  var SENT_MAP = {};
+  for (var i = 0; i < SENT_LIST.length; i++) {
+    SENT_MAP[SENT_LIST[i].signs.join("|")] = SENT_LIST[i].sentence;
+  }
+
+  function buildSentenceLocal(words) {
+    if (!words || !words.length) return "";
+    var key = [];
+    for (var i = 0; i < words.length; i++) key.push(String(words[i]).toLowerCase());
+    var full = key.join("|");
+    if (SENT_MAP[full]) return SENT_MAP[full];
+    var lengths = [3, 2];
+    for (var li = 0; li < lengths.length; li++) {
+      var ln = lengths[li];
+      for (var start = 0; start <= key.length - ln; start++) {
+        var sliceKey = key.slice(start, start + ln).join("|");
+        if (SENT_MAP[sliceKey]) return SENT_MAP[sliceKey];
+      }
+    }
+    var joined = key.join(" ");
+    var cap = joined.charAt(0).toUpperCase() + joined.slice(1);
+    var isQ = key[0] === "who" || key[0] === "what" || key[0] === "can";
+    return cap + (isQ ? "?" : ".");
+  }
+
+  var state = {
+    apiBase: "https://deaf-connect-api.onrender.com",
+    backendOnline: false,
+    words: [],
+    sentence: "",
+    history: [],
+    voiceHistory: [],
+    camRunning: false,
+    frameCount: 0,
+    stableLabel: "",
+    stableCount: 0,
+    lastWord: "",
+    lastWordTime: 0,
+    predictInFlight: false,
+    recognition: null,
+    listening: false
+  };
+
+  var WARMUP_F = 20;
+  var STABILITY = 6;
+  var CONF_THRESHOLD = 0.72;
+  var COOLDOWN_MS = 1500;
+  var MAX_W = 3;
+
+  function $(id) { return document.getElementById(id); }
+
+  // Mobile nav
+  $("navToggle").addEventListener("click", function () {
+    $("navLinks").classList.toggle("open");
+  });
+
+  // Tabs
+  function activateTab(tabId) {
+    var btns = document.querySelectorAll(".tab-btn");
+    var panels = document.querySelectorAll(".tab-panel");
+    for (var i = 0; i < btns.length; i++) {
+      var match = btns[i].getAttribute("data-tab") === tabId;
+      btns[i].classList.toggle("active", match);
+      btns[i].setAttribute("aria-selected", match ? "true" : "false");
+    }
+    for (var j = 0; j < panels.length; j++) {
+      panels[j].classList.toggle("active", panels[j].id === tabId);
+    }
+  }
+
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener("click", function () {
+      activateTab(this.getAttribute("data-tab"));
+    });
+  }
+
+  $("navSignsLink").addEventListener("click", function (e) {
+    e.preventDefault();
+    activateTab("tabGuide");
+    $("studio").scrollIntoView({ behavior: "smooth" });
+    $("navLinks").classList.remove("open");
+  });
+
+  if (window.location.hash === "#signs") {
+    activateTab("tabGuide");
+  }
+
+  // Backend health check
+  function getApiUrl() {
+    var val = ($("apiUrlInput").value || "").trim().replace(//+$/, "");
+    state.apiBase = val || "https://deaf-connect-api.onrender.com";
+    return state.apiBase;
+  }
+
+  async function checkBackendHealth() {
+    var pill = $("backendStatusPill");
+    var txt = $("backendStatusText");
+    var url = getApiUrl();
+    pill.className = "status-pill";
+    txt.textContent = "Checking /health...";
+    try {
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 4500);
+      var res = await fetch(url + "/health", { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var data = await res.json();
+      state.backendOnline = true;
+      pill.className = "status-pill online";
+      txt.textContent = "Online · " + (data.model_ok ? ("Model Ready (" + (data.model_input || 126) + "-D)") : "Model Not Loaded");
+    } catch (err) {
+      state.backendOnline = false;
+      pill.className = "status-pill offline";
+      txt.textContent = "Offline · Browser Fallback Active";
+    }
+  }
+
+  $("btnLocalhost").addEventListener("click", function () {
+    $("apiUrlInput").value = "http://localhost:8000";
+    checkBackendHealth();
+  });
+  $("btnCheckHealth").addEventListener("click", checkBackendHealth);
+
+  // Speech output: FastAPI /speak -> browser speechSynthesis fallback
+  function speakBrowser(text) {
+    if (!("speechSynthesis" in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      var utt = new SpeechSynthesisUtterance(text);
+      utt.rate = 0.95;
+      utt.volume = 1.0;
+      window.speechSynthesis.speak(utt);
+    } catch (e) {}
+  }
+
+  async function speakText(text) {
+    if (!text) return;
+    if (state.backendOnline) {
+      try {
+        var res = await fetch(getApiUrl() + "/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text, rate: 148, volume: 1.0 })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        var data = await res.json();
+        if (data && data.audio_base64) {
+          var bin = atob(data.audio_base64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var blob = new Blob([bytes], { type: "audio/wav" });
+          var audioUrl = URL.createObjectURL(blob);
+          var audio = new Audio(audioUrl);
+          await audio.play();
+          return;
+        }
+      } catch (e) {
+        // fallback below
+      }
+    }
+    speakBrowser(text);
+  }
+
+  // Render buffer, sentence, history
+  function renderBuffer() {
+    var box = $("wordBufferBox");
+    $("bufferCountPill").textContent = state.words.length + " / " + MAX_W + " words";
+    if (!state.words.length) {
+      box.innerHTML = '<span style="color:var(--muted-2);font-size:0.86rem">Click signs below or choose a phrase preset to fill the 3-word buffer...</span>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < state.words.length; i++) {
+      var w = state.words[i];
+      var g = SIGN_GUIDE[w] || { emoji: "🤟" };
+      html += '<span class="word-pill">' + g.emoji + " " + w + "</span>";
+    }
+    box.innerHTML = html;
+  }
+
+  function renderHistory() {
+    var el = $("sentenceHistory");
+    if (!state.history.length) {
+      el.innerHTML = '<div class="history-item"><span>No sentences synthesized yet.</span></div>';
+      return;
+    }
+    var html = "";
+    for (var i = state.history.length - 1; i >= 0 && i >= state.history.length - 6; i--) {
+      var s = state.history[i];
+      html += '<div class="history-item"><span>' + s + '</span><button type="button" class="btn-sm" data-speak-idx="' + i + '">Speak</button></div>';
+    }
+    el.innerHTML = html;
+    var btns = el.querySelectorAll("[data-speak-idx]");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener("click", function () {
+        var idx = parseInt(this.getAttribute("data-speak-idx"), 10);
+        speakText(state.history[idx]);
+      });
+    }
+  }
+
+  async function finalizeSentence(wordsToUse, shouldSpeak) {
+    if (!wordsToUse || !wordsToUse.length) return;
+    var out = buildSentenceLocal(wordsToUse);
+    if (state.backendOnline) {
+      try {
+        var res = await fetch(getApiUrl() + "/build-sentence", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ words: wordsToUse })
+        });
+        if (res.ok) {
+          var data = await res.json();
+          if (data && data.sentence) out = data.sentence;
+        }
+      } catch (e) {}
+    }
+    state.sentence = out;
+    state.history.push(out);
+    $("sentenceOutput").textContent = out;
+    state.words = [];
+    renderBuffer();
+    renderHistory();
+    if (shouldSpeak) speakText(out);
+  }
+
+  function pushSignWord(word, autoSpeak) {
+    state.words.push(word);
+    renderBuffer();
+    if (state.words.length >= MAX_W) {
+      finalizeSentence(state.words.slice(), autoSpeak);
+    }
+  }
+
+  // Build 16-sign pad
+  var signPad = $("signPad");
+  for (var sIdx = 0; sIdx < LABELS.length; sIdx++) {
+    (function (lbl) {
+      var g = SIGN_GUIDE[lbl];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "sign-btn";
+      b.innerHTML = '<span class="em">' + g.emoji + '</span><span>' + lbl + "</span>";
+      b.addEventListener("click", function () {
+        $("hudSign").textContent = lbl.toUpperCase();
+        $("hudLock").textContent = STABILITY + " / " + STABILITY;
+        $("lockProgressBar").style.width = "100%";
+        pushSignWord(lbl, false);
+      });
+      signPad.appendChild(b);
+    })(LABELS[sIdx]);
+  }
+
+  // Build 10 curated presets & reference table
+  var presetList = $("presetList");
+  var tableBody = $("sentenceTableBody");
+  for (var pIdx = 0; pIdx < SENT_LIST.length; pIdx++) {
+    (function (item) {
+      var pb = document.createElement("button");
+      pb.type = "button";
+      pb.className = "preset-btn";
+      pb.innerHTML = '<span><strong>' + item.signs.join(" › ") + '</strong> &rarr; "' + item.sentence + '"</span><span class="preset-cat">' + item.category + "</span>";
+      pb.addEventListener("click", function () {
+        state.words = item.signs.slice();
+        renderBuffer();
+        finalizeSentence(item.signs.slice(), true);
+      });
+      presetList.appendChild(pb);
+
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + item.id + "</td><td>" + item.category + "</td><td><code>" + item.signs.join("</code> &rsaquo; <code>") + "</code></td><td>" + item.sentence + "</td>";
+      tableBody.appendChild(tr);
+    })(SENT_LIST[pIdx]);
+  }
+
+  $("btnBuildSentence").addEventListener("click", function () {
+    if (state.words.length) finalizeSentence(state.words.slice(), false);
+  });
+  $("btnSpeakSentence").addEventListener("click", function () {
+    if (state.sentence) speakText(state.sentence);
+  });
+  $("btnClearBuffer").addEventListener("click", function () {
+    state.words = [];
+    state.sentence = "";
+    $("sentenceOutput").textContent = "Waiting for signs...";
+    $("hudLock").textContent = "0 / " + STABILITY;
+    $("lockProgressBar").style.width = "0%";
+    renderBuffer();
+  });
+
+  $("btnSimLock").addEventListener("click", function () {
+    var count = 0;
+    var sample = LABELS[Math.floor(Math.random() * LABELS.length)];
+    $("hudSign").textContent = sample.toUpperCase();
+    $("hudConf").textContent = "94% · sim";
+    var timer = setInterval(function () {
+      count++;
+      $("hudLock").textContent = count + " / " + STABILITY;
+      $("lockProgressBar").style.width = Math.round((count / STABILITY) * 100) + "%";
+      if (count >= STABILITY) {
+        clearInterval(timer);
+        pushSignWord(sample, false);
+      }
+    }, 80);
+  });
+
+  // Sign Guide tab
+  function renderGuide(filterText) {
+    var q = (filterText || "").trim().toLowerCase();
+    var grid = $("guideGrid");
+    grid.innerHTML = "";
+    for (var i = 0; i < LABELS.length; i++) {
+      (function (lbl) {
+        var g = SIGN_GUIDE[lbl];
+        if (q && lbl.indexOf(q) === -1 && g.desc.toLowerCase().indexOf(q) === -1) return;
+        var card = document.createElement("div");
+        card.className = "guide-card";
+        card.innerHTML =
+          '<div><div class="guide-head"><span class="guide-emoji">' + g.emoji + '</span><span class="guide-word">' + lbl + '</span></div>' +
+          '<p class="guide-desc">' + g.desc + '</p></div>' +
+          '<div style="display:flex;gap:0.5rem;flex-wrap:wrap"><button type="button" class="btn-sm primary">Test &amp; Speak</button></div>';
+        card.querySelector("button").addEventListener("click", function () {
+          speakText(lbl);
+          pushSignWord(lbl, false);
+        });
+        grid.appendChild(card);
+      })(LABELS[i]);
+    }
+  }
+  renderGuide("");
+  $("guideSearchInput").addEventListener("input", function () {
+    renderGuide(this.value);
+  });
+
+  // Webcam + MediaPipe 2-hand 126-D tracking
+  var mpHands = null;
+  var camStream = null;
+  var rafId = null;
+
+  function updateStability(lbl, conf) {
+    if (conf >= CONF_THRESHOLD && lbl !== "uncertain" && lbl !== "error") {
+      if (lbl === state.stableLabel) {
+        state.stableCount++;
+      } else {
+        state.stableLabel = lbl;
+        state.stableCount = 1;
+      }
+      var pct = Math.min(state.stableCount / STABILITY, 1) * 100;
+      $("hudSign").textContent = lbl.toUpperCase();
+      $("hudLock").textContent = state.stableCount + " / " + STABILITY;
+      $("lockProgressBar").style.width = Math.round(pct) + "%";
+
+      var now = Date.now();
+      if (state.stableCount >= STABILITY && lbl !== state.lastWord && (now - state.lastWordTime) >= COOLDOWN_MS) {
+        state.lastWord = lbl;
+        state.lastWordTime = now;
+        state.stableCount = 0;
+        pushSignWord(lbl, true);
+      }
+    } else {
+      state.stableCount = 0;
+      state.stableLabel = "";
+      $("hudLock").textContent = "0 / " + STABILITY;
+      $("lockProgressBar").style.width = "0%";
+    }
+  }
+
+  function onMediaPipeResults(results) {
+    var canvas = $("webcamCanvas");
+    var ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Mirror image like cv2.flip(frame, 1)
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    if (results.image) {
+      ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+    }
+
+    state.frameCount++;
+    if (state.frameCount <= WARMUP_F) {
+      ctx.restore();
+      $("hudSign").textContent = "WARMUP";
+      $("hudConf").textContent = (WARMUP_F - state.frameCount + 1) + " frames left";
+      return;
+    }
+
+    var multi = results.multiHandLandmarks || [];
+    var handed = results.multiHandedness || [];
+    if (multi.length > 0) {
+      for (var h = 0; h < multi.length; h++) {
+        if (typeof drawConnectors === "function" && typeof HAND_CONNECTIONS !== "undefined") {
+          drawConnectors(ctx, multi[h], HAND_CONNECTIONS, { color: "#ffffff", lineWidth: 2 });
+        }
+        if (typeof drawLandmarks === "function") {
+          drawLandmarks(ctx, multi[h], { color: "#e94560", lineWidth: 1, radius: 4 });
+        }
+      }
+      ctx.restore();
+
+      var rightVec = new Array(63).fill(0);
+      var leftVec = new Array(63).fill(0);
+      for (var idx = 0; idx < multi.length && idx < 2; idx++) {
+        var labelSide = (handed[idx] && handed[idx].label) ? handed[idx].label : (idx === 0 ? "Right" : "Left");
+        var target = (labelSide === "Left") ? leftVec : rightVec;
+        var lm = multi[idx];
+        for (var k = 0; k < 21; k++) {
+          target[k * 3] = lm[k].x;
+          target[k * 3 + 1] = lm[k].y;
+          target[k * 3 + 2] = lm[k].z;
+        }
+      }
+      var features126 = rightVec.concat(leftVec);
+      $("hudConf").textContent = multi.length + " hand(s) · 126-D";
+
+      if (state.backendOnline && !state.predictInFlight) {
+        state.predictInFlight = true;
+        fetch(getApiUrl() + "/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ landmarks: features126, confidence_threshold: CONF_THRESHOLD })
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && data.label) {
+              $("hudConf").textContent = Math.round((data.confidence || 0) * 100) + "% · " + multi.length + " hand(s)";
+              updateStability(data.label, data.confidence || 0);
+            }
+          })
+          .catch(function () {})
+          .finally(function () { state.predictInFlight = false; });
+      }
+    } else {
+      ctx.restore();
+      state.stableCount = 0;
+      state.stableLabel = "";
+      state.lastWord = "";
+      $("hudSign").textContent = "—";
+      $("hudConf").textContent = "0% · 0 hands";
+      $("hudLock").textContent = "0 / " + STABILITY;
+      $("lockProgressBar").style.width = "0%";
+    }
+  }
+
+  async function startWebcam() {
+    if (state.camRunning) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $("camFallbackNotice").className = "notice-box warn";
+      $("camFallbackNotice").textContent = "Camera API is unavailable in this browser context. Use the 16-Sign Pipeline Simulator on the right to test signs and sentences offline.";
+      return;
+    }
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+      var video = $("webcamVideo");
+      video.srcObject = camStream;
+      await video.play();
+
+      if (typeof Hands === "function") {
+        if (!mpHands) {
+          mpHands = new Hands({
+            locateFile: function (file) {
+              return "https://cdn.jsdelivr.net/npm/@mediapipe/hands/" + file;
+            }
+          });
+          mpHands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.70,
+            minTrackingConfidence: 0.60
+          });
+          mpHands.onResults(onMediaPipeResults);
+        }
+      } else {
+        $("camFallbackNotice").className = "notice-box warn";
+        $("camFallbackNotice").textContent = "MediaPipe CDN script is still loading or blocked offline. Rendering raw mirrored webcam video; use the 16-Sign Simulator to test inference offline.";
+      }
+
+      state.camRunning = true;
+      state.frameCount = 0;
+      $("camOverlay").classList.add("hidden");
+      $("camStatePill").className = "status-pill online";
+      $("camStatePill").textContent = "Camera Active";
+      $("btnStartCam").disabled = true;
+      $("btnStopCam").disabled = false;
+
+      var busy = false;
+      async function pump() {
+        if (!state.camRunning) return;
+        if (!busy && video.readyState >= 2) {
+          busy = true;
+          try {
+            if (mpHands) {
+              await mpHands.send({ image: video });
+            } else {
+              var canvas = $("webcamCanvas");
+              var ctx = canvas.getContext("2d");
+              ctx.save();
+              ctx.translate(canvas.width, 0);
+              ctx.scale(-1, 1);
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              ctx.restore();
+            }
+          } catch (e) {}
+          busy = false;
+        }
+        rafId = requestAnimationFrame(pump);
+      }
+      pump();
+    } catch (err) {
+      $("camFallbackNotice").className = "notice-box warn";
+      $("camFallbackNotice").textContent = "Webcam permission denied or no camera detected (" + (err.message || err) + "). Use the 16-Sign Pipeline Simulator on the right.";
+    }
+  }
+
+  function stopWebcam() {
+    state.camRunning = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (camStream) {
+      var tracks = camStream.getTracks();
+      for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+      camStream = null;
+    }
+    $("camOverlay").classList.remove("hidden");
+    $("camStatePill").className = "status-pill";
+    $("camStatePill").textContent = "Camera Idle";
+    $("btnStartCam").disabled = false;
+    $("btnStopCam").disabled = true;
+  }
+
+  $("btnStartCam").addEventListener("click", startWebcam);
+  $("btnStopCam").addEventListener("click", stopWebcam);
+
+  // Voice -> Text (Web Speech API + WAV /transcribe)
+  function renderVoiceHistory() {
+    var list = $("voiceHistoryList");
+    if (!state.voiceHistory.length) {
+      list.innerHTML = '<div class="history-item"><span>No transcripts recorded yet.</span></div>';
+      return;
+    }
+    var html = "";
+    for (var i = state.voiceHistory.length - 1; i >= 0 && i >= state.voiceHistory.length - 8; i--) {
+      html += '<div class="history-item"><span>' + state.voiceHistory[i] + "</span></div>";
+    }
+    list.innerHTML = html;
+  }
+
+  function setVoiceCaption(txt, addLog) {
+    var box = $("voiceCaptionBox");
+    if (!txt) {
+      box.className = "caption-display empty";
+      box.textContent = "Live recognized speech will appear here in large text...";
+      return;
+    }
+    box.className = "caption-display";
+    box.textContent = txt;
+    if (addLog) {
+      state.voiceHistory.push(txt);
+      renderVoiceHistory();
+    }
+  }
+
+  $("btnStartVoice").addEventListener("click", function () {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      $("voiceSupportNotice").className = "notice-box warn";
+      $("voiceSupportNotice").textContent = "Web Speech API SpeechRecognition is not supported in this browser. Try Chrome/Edge or upload a WAV file to FastAPI POST /transcribe.";
+      return;
+    }
+    var rec = new SR();
+    rec.lang = "en-US";
+    rec.interimResults = true;
+    rec.continuous = true;
+    state.recognition = rec;
+    state.listening = true;
+    $("voiceStatePill").className = "status-pill online";
+    $("voiceStatePill").textContent = "Listening...";
+    $("btnStartVoice").disabled = true;
+    $("btnStopVoice").disabled = false;
+
+    rec.onresult = function (event) {
+      var transcript = "";
+      var isFinal = false;
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+        if (event.results[i].isFinal) isFinal = true;
+      }
+      setVoiceCaption(transcript.trim(), isFinal);
+    };
+    rec.onerror = function (ev) {
+      $("voiceSupportNotice").className = "notice-box warn";
+      $("voiceSupportNotice").textContent = "Microphone notice: " + ev.error;
+      stopVoice();
+    };
+    rec.onend = function () {
+      if (state.listening) stopVoice();
+    };
+    rec.start();
+  });
+
+  function stopVoice() {
+    state.listening = false;
+    if (state.recognition) {
+      try { state.recognition.stop(); } catch (e) {}
+    }
+    $("voiceStatePill").className = "status-pill";
+    $("voiceStatePill").textContent = "Mic Ready";
+    $("btnStartVoice").disabled = false;
+    $("btnStopVoice").disabled = true;
+  }
+
+  $("btnStopVoice").addEventListener("click", stopVoice);
+  $("btnSpeakCaption").addEventListener("click", function () {
+    var box = $("voiceCaptionBox");
+    if (!box.classList.contains("empty")) speakText(box.textContent);
+  });
+  $("btnClearVoice").addEventListener("click", function () {
+    setVoiceCaption("", false);
+    state.voiceHistory = [];
+    renderVoiceHistory();
+  });
+
+  $("wavUploadInput").addEventListener("change", function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    if (!state.backendOnline) {
+      $("wavUploadStatus").textContent = "FastAPI backend offline — start backend to transcribe " + file.name + ".";
+      return;
+    }
+    $("wavUploadStatus").textContent = "Transcribing " + file.name + "...";
+    var reader = new FileReader();
+    reader.onload = async function () {
+      try {
+        var resultStr = String(reader.result || "");
+        var b64 = resultStr.indexOf(",") >= 0 ? resultStr.split(",")[1] : resultStr;
+        var res = await fetch(getApiUrl() + "/transcribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ audio_base64: b64, language: "en-US" })
+        });
+        var data = await res.json();
+        if (data && data.success && data.text) {
+          setVoiceCaption(data.text, true);
+          $("wavUploadStatus").textContent = "Transcribed " + file.name + " via /transcribe.";
+        } else {
+          $("wavUploadStatus").textContent = (data && data.error) ? data.error : "Could not transcribe audio.";
+        }
+      } catch (err) {
+        $("wavUploadStatus").textContent = "Transcribe failed: " + (err.message || err);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Initial health check
+  checkBackendHealth();
+})();
+</script>
 </body>
 </html>
