@@ -1813,7 +1813,7 @@ uvicorn main:app --reload --port 8000</code></pre>
       var apiStatusNote = document.getElementById('apiStatusNote');
 
       document.getElementById('connectApiBtn').addEventListener('click', function () {
-        var raw = (apiUrlInput.value || 'http://localhost:8000').trim().replace(//+$/, '');
+        var raw = (apiUrlInput.value || 'http://localhost:8000').trim().replace(/[/]+$/, '');
         apiUrlInput.value = raw;
         apiStatusNote.textContent = 'Checking ' + raw + '/health ...';
         fetch(raw + '/health')
@@ -2058,7 +2058,7 @@ uvicorn main:app --reload --port 8000</code></pre>
 
       function updateWordCount() {
         var text = (captionFinalEl.textContent || '').trim();
-        var count = text ? text.split(/s+/).length : 0;
+        var count = text ? text.split(' ').filter(Boolean).length : 0;
         sttWordCount.textContent = count + (count === 1 ? ' word' : ' words');
       }
 
